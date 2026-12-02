@@ -28,6 +28,8 @@ export function getRedisClient(): Redis {
       // Managed Redis commands report availability without an extra INFO on every connection.
       enableReadyCheck: false,
       disableClientInfo: true,
+      // CLIENT MAINT_NOTIFICATIONS is a Redis 8.2+ handshake; managed providers reject it.
+      maintNotifications: 'disabled',
       enableOfflineQueue: true,
 
       // Connection timeout optimizations

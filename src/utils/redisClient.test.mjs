@@ -124,6 +124,7 @@ test('valid URLs preserve client settings, singleton behavior and graceful shutd
       maxRetriesPerRequest: 3,
       enableReadyCheck: false,
       disableClientInfo: true,
+      maintNotifications: 'disabled',
       enableOfflineQueue: true,
       connectTimeout: 10000,
       keepAlive: 30000,
