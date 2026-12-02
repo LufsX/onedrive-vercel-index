@@ -21,7 +21,7 @@ export default function useCopyLink() {
               readOnly
               aria-label={t('Copy direct link')}
               value={value}
-              className={uiInput}
+              className={`${uiInput} font-mono`}
               onFocus={event => event.currentTarget.select()}
             />
           </div>,

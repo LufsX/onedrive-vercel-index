@@ -23,13 +23,16 @@ export default function DirectoryError({
         : status === 429
           ? 'Too many requests. Please try again shortly.'
           : 'The service is temporarily unavailable. Please try again.'
+  const containerClass = hasData
+    ? 'flex flex-wrap items-center justify-between gap-2 rounded-b border-t border-gray-900/10 bg-white px-3 py-2 text-sm text-gray-700 shadow-xs dark:border-gray-500/30 dark:bg-gray-900 dark:text-gray-300 dark:shadow-none'
+    : `${uiPanel} flex flex-wrap items-center justify-between gap-3 p-3`
   return (
-    <div role="alert" className={`${uiPanel} mb-3 flex flex-wrap items-center justify-between gap-3 p-3`}>
-      <div className="min-w-0 space-y-1">
-        <p className="font-medium">
+    <div role="alert" className={containerClass}>
+      <div className="min-w-0 space-y-0.5">
+        <p className="leading-5 font-medium">
           {t(hasData ? 'Could not refresh. Your current files are still shown.' : 'Unable to load this content.')}
         </p>
-        <p className="text-xs text-gray-500 dark:text-gray-400">{t(reason)}</p>
+        <p className="text-xs leading-4 text-gray-500 dark:text-gray-400">{t(reason)}</p>
       </div>
       <button type="button" className={uiButton} disabled={retrying} onClick={onRetry}>
         {t(retrying ? 'Retrying...' : 'Retry')}

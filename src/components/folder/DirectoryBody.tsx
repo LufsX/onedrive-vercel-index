@@ -45,7 +45,14 @@ export default function DirectoryBody({
           )}
         </div>
       ) : (
-        <div key="content">{children}</div>
+        <div key="content">
+          {refreshing && (
+            <span role="status" className="sr-only">
+              {t('Refreshing...')}
+            </span>
+          )}
+          {children}
+        </div>
       )}
     </div>
   )
