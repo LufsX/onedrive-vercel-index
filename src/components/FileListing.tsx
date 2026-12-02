@@ -45,19 +45,6 @@ const looksLikeFilePath = (path: string): boolean => {
   return /\.[^./]{1,16}$/.test(segment)
 }
 
-const formatCountSlot = (text: string, value: number, widthClass: string) => {
-  const token = String(value)
-  const index = text.indexOf(token)
-  if (index === -1) return text
-  return (
-    <>
-      {text.slice(0, index)}
-      <span className={`inline-block text-center tabular-nums ${widthClass}`}>{token}</span>
-      {text.slice(index + token.length)}
-    </>
-  )
-}
-
 const PreviewLoading = () => {
   const t = useTranslations()
   const toolbar = useContext(PreviewToolbarTarget)
@@ -68,7 +55,7 @@ const PreviewLoading = () => {
         createPortal(
           <span
             role="status"
-            aria-label={t('Loading ...')}
+            aria-label={t('Loading...')}
             className="inline-flex h-7 w-7 items-center justify-center text-gray-400"
           >
             <LoadingIcon size="sm" />
@@ -76,7 +63,7 @@ const PreviewLoading = () => {
           toolbar,
         )}
       <PreviewContainer>
-        <Loading loadingText={t('Loading ...')} />
+        <Loading loadingText={t('Loading...')} />
       </PreviewContainer>
     </>
   )
@@ -452,12 +439,8 @@ const FileListingContent: FC<{
         {!onlyOnePage && (
           <div className="rounded-b bg-white dark:bg-gray-900 dark:text-gray-100">
             <div className="border-b border-gray-200 p-3 text-center font-mono text-sm leading-5 text-gray-400 tabular-nums dark:border-gray-700">
-              {formatCountSlot(t('- showing {{count}} page(s) ', { count: pageCount }), pageCount, 'min-w-[2ch]')}
-              {formatCountSlot(
-                t('of {{count}} file(s) -', { count: folderChildren.length, context: 'loaded' }),
-                folderChildren.length,
-                'min-w-[3ch]',
-              )}
+              {t('- showing {{count}} page(s)', { count: pageCount })}{' '}
+              {t('of {{count}} file(s) -', { count: folderChildren.length })}
             </div>
             <button
               type="button"
@@ -483,7 +466,7 @@ const FileListingContent: FC<{
               ) : isLoadingMore ? (
                 <>
                   <LoadingIcon size="sm" />
-                  <span>{t('Loading ...')}</span>
+                  <span>{t('Loading...')}</span>
                 </>
               ) : isReachingEnd ? (
                 <span>{t('No more files')}</span>

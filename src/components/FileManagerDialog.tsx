@@ -18,20 +18,6 @@ import {
 import { humanFileSize } from '../utils/fileDetails'
 import type { FileManagerCandidate } from './FileManager'
 
-const errorKeys: Record<string, string> = {
-  invalid_name: 'Invalid file or folder name.',
-  invalid_request: 'Could not verify the file. Refresh the folder and try again.',
-  unauthorized: 'Your administrator session has expired. Log in again.',
-  auth_unavailable: 'File management is unavailable. Try again.',
-  outside_share: 'This item is outside the shared folder.',
-  protected_item: 'This item is protected.',
-  item_changed: 'This file changed. Refresh the folder and confirm again.',
-  item_not_found: 'Could not verify the file. Refresh the folder and try again.',
-  unsupported_item: 'This operation is only available for regular files.',
-  conflict: 'A file or folder with this name already exists.',
-  write_uncertain: 'The result is uncertain. Refresh the folder before trying again.',
-  rate_limited: 'Too many file operations. Try again later.',
-}
 const refreshCodes = new Set([
   'write_uncertain',
   'item_changed',
@@ -63,6 +49,21 @@ export default function FileManagerDialog({
   onWorkingChange: (working: boolean) => void
 }) {
   const t = useTranslations()
+  // Failure codes stay in one place; every entry is a literal so the extractor sees it.
+  const errorText: Record<string, string> = {
+    invalid_name: t('Invalid file or folder name.'),
+    invalid_request: t('Could not verify the file. Refresh the folder and try again.'),
+    unauthorized: t('Your administrator session has expired. Log in again.'),
+    auth_unavailable: t('File management is unavailable. Try again.'),
+    outside_share: t('This item is outside the shared folder.'),
+    protected_item: t('This item is protected.'),
+    item_changed: t('This file changed. Refresh the folder and confirm again.'),
+    item_not_found: t('Could not verify the file. Refresh the folder and try again.'),
+    unsupported_item: t('This operation is only available for regular files.'),
+    conflict: t('A file or folder with this name already exists.'),
+    write_uncertain: t('The result is uncertain. Refresh the folder before trying again.'),
+    rate_limited: t('Too many file operations. Try again later.'),
+  }
   const admin = useAdminSession()
   const refreshAdmin = admin.refresh
   const formId = useId()
@@ -316,7 +317,7 @@ export default function FileManagerDialog({
         )}
         {error && (
           <p role="alert" className="text-sm text-red-500 dark:text-red-400">
-            {t(errorKeys[error] ?? 'Could not complete the operation.')}
+            {errorText[error] ?? t('Could not complete the operation.')}
           </p>
         )}
       </form>

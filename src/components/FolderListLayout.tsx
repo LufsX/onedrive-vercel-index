@@ -202,7 +202,7 @@ const FolderListLayout = ({
               {showRefreshing && <LoadingIcon size="sm" className="max-h-full max-w-full" />}
             </span>
           </div>
-          <div className={dateWidth}>{t('Last Modified')}</div>
+          <div className={dateWidth}>{t('Last modified')}</div>
           <div className={sizeWidth}>{t('Size')}</div>
         </div>
         <div className="flex shrink-0 items-center justify-end gap-0.5 pr-2 text-gray-700 md:w-[100px] dark:text-gray-400">

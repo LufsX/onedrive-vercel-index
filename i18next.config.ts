@@ -6,8 +6,9 @@ export default defineConfig({
     input: ['src/**/*.{ts,tsx}'],
     output: 'public/locales/{{language}}/{{namespace}}.json',
     defaultNS: 'common',
-    primaryLanguage: 'zh-CN',
-    defaultValue: (key, _namespace, language) => (language === 'zh-CN' ? key : ''),
+    // English source text is the key, so it is also the reference catalogue.
+    primaryLanguage: 'en',
+    defaultValue: (key, _namespace, language) => (language === 'en' ? key : ''),
     keySeparator: false,
     nsSeparator: false,
     contextSeparator: '——',
@@ -17,7 +18,7 @@ export default defineConfig({
     sort: true
   },
   types: {
-    input: ['public/locales/zh-CN/*.json'],
+    input: ['public/locales/en/*.json'],
     output: 'src/types/i18next.d.ts'
   }
 })

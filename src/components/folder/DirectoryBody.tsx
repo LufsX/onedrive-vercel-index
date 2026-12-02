@@ -31,7 +31,7 @@ export default function DirectoryBody({
       {loading ? (
         <div key="loading" className={styles.placeholder}>
           <span role="status" className="sr-only">
-            {t('Loading ...')}
+            {t('Loading...')}
           </span>
           {placeholder}
         </div>

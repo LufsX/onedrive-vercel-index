@@ -8,7 +8,7 @@ import AppDialog from './AppDialog'
 import { LoadingIcon } from './Loading'
 import { uiButton, uiFieldLabel, uiInput, uiPrimaryButton } from './uiStyles'
 import useAdminSession from '../utils/useAdminSession'
-import { getAdminErrorMessage } from '../utils/adminErrors'
+import { adminErrorText, getAdminErrorMessage } from '../utils/adminErrors'
 
 export default function AdminLoginDialog({
   open,
@@ -112,7 +112,7 @@ export default function AdminLoginDialog({
           </label>
           {loginError && (
             <p role="alert" className="text-sm text-red-500 dark:text-red-400">
-              {t(loginError)}
+              {adminErrorText(t, loginError)}
             </p>
           )}
         </form>

@@ -9,7 +9,7 @@ import { LoadingIcon } from '../../../components/Loading'
 import { uiButton, uiFieldLabel, uiInput, uiPanel, uiPrimaryButton } from '../../../components/uiStyles'
 import { useTranslations } from '../../../components/ClientProviders'
 import useAdminSession from '../../../utils/useAdminSession'
-import { getAdminErrorMessage, readAdminError } from '../../../utils/adminErrors'
+import { adminErrorText, getAdminErrorMessage, readAdminError } from '../../../utils/adminErrors'
 
 type Configuration = { passwordHash: string; sessionSecret: string }
 
@@ -111,19 +111,20 @@ export default function OAuthStep0() {
             {[
               {
                 icon: KeyRound,
-                title: 'Set an administrator password',
-                detail: 'Generate the password configuration below. Use at least 8 characters.',
+                title: t('Set an administrator password'),
+                detail: t('Generate the password configuration below. Use at least 8 characters.'),
               },
               {
                 icon: Server,
-                title: 'Apply the environment variables',
-                detail:
+                title: t('Apply the environment variables'),
+                detail: t(
                   'Save ADMIN_PASSWORD_HASH and ADMIN_SESSION_SECRET in your deployment, then restart or redeploy.',
+                ),
               },
               {
                 icon: Cloud,
-                title: 'Connect OneDrive',
-                detail: 'Log in as administrator, then follow the next steps to authorize your Microsoft account.',
+                title: t('Connect OneDrive'),
+                detail: t('Log in as administrator, then follow the next steps to authorize your Microsoft account.'),
               },
             ].map(({ icon: Icon, title, detail }, index) => (
               <li key={title} className="flex gap-3">
@@ -133,9 +134,9 @@ export default function OAuthStep0() {
                 <div className="min-w-0">
                   <h3 className="text-sm font-medium text-gray-800 dark:text-gray-200">
                     <span className="mr-1.5 font-mono text-xs text-gray-400 tabular-nums">0{index + 1}</span>
-                    {t(title)}
+                    {title}
                   </h3>
-                  <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{t(detail)}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{detail}</p>
                 </div>
               </li>
             ))}
@@ -276,7 +277,7 @@ export default function OAuthStep0() {
               />
               {error && (
                 <div id="admin-error">
-                  <SetupStatus tone="error">{t(error)}</SetupStatus>
+                  <SetupStatus tone="error">{adminErrorText(t, error)}</SetupStatus>
                 </div>
               )}
               <div className="flex justify-end gap-2 border-t border-gray-400/30 pt-3">
@@ -309,7 +310,7 @@ export default function OAuthStep0() {
               </label>
               {error && (
                 <div id="admin-error">
-                  <SetupStatus tone="error">{t(error)}</SetupStatus>
+                  <SetupStatus tone="error">{adminErrorText(t, error)}</SetupStatus>
                 </div>
               )}
               <div className="flex justify-end border-t border-gray-400/30 pt-3">
@@ -366,14 +367,12 @@ function PasswordFields({
   const t = useTranslations()
   return (
     <>
-      {(
-        [
-          ['Enter Password', password, setPassword],
-          ['Confirm password', confirmation, setConfirmation],
-        ] as const
-      ).map(([label, value, update]) => (
+      {[
+        { label: t('Enter Password'), value: password, update: setPassword },
+        { label: t('Confirm password'), value: confirmation, update: setConfirmation },
+      ].map(({ label, value, update }) => (
         <label key={label} className={uiFieldLabel}>
-          {t(label)}
+          {label}
           <input
             type="password"
             autoComplete="new-password"

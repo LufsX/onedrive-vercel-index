@@ -210,7 +210,7 @@ function SearchResultItemLoadRemote({
         selected={selected}
         driveItem={result}
         driveItemPath=""
-        itemDescription={t('Loading ...')}
+        itemDescription={t('Loading...')}
         disabled={true}
         loading={true}
         onNavigate={onNavigate}
@@ -473,7 +473,7 @@ export default function HeaderSearch() {
                 className={`${styles.status} text-sm leading-5 font-medium text-gray-600 dark:text-gray-300`}
               >
                 <LoadingIcon size="sm" className="shrink-0" />
-                <span>{t('Loading ...')}</span>
+                <span>{t('Loading...')}</span>
               </li>
             )}
             {results.status === 'error' && (

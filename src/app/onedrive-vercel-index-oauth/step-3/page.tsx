@@ -87,7 +87,7 @@ export default function OAuthStep3() {
             {t(
               state === 'working'
                 ? 'Storing tokens'
-                : 'These tokens may take a few seconds to populate after you click the button below. ',
+                : 'These tokens may take a few seconds to populate after you click the button below.',
             )}
           </SetupStatus>
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-gray-400/30 pt-3">

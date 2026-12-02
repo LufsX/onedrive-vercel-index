@@ -30,7 +30,7 @@ const MicrosoftLogo = ({ className }: { className?: string }) => (
 
 function OfficeLoading() {
   const t = useTranslations()
-  return <Loading loadingText={t('Loading ...')} />
+  return <Loading loadingText={t('Loading...')} />
 }
 
 import DownloadButtonGroup from '../DownloadBtnGtoup'

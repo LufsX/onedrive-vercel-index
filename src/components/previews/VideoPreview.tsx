@@ -93,7 +93,7 @@ const VideoPreview: FC<{ file: OdFileObject }> = ({ file }) => {
             </div>
 
             <div>
-              <div className="py-2 text-xs font-medium uppercase opacity-80">{t('File size')}</div>
+              <div className="py-2 text-xs font-medium uppercase opacity-80">{t('Size')}</div>
               <div className="tabular-nums">{humanFileSize(file.size)}</div>
             </div>
 

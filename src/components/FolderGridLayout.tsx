@@ -183,7 +183,7 @@ const FolderGridLayout = ({
     <div className="rounded bg-white shadow-xs dark:bg-gray-900 dark:text-gray-100">
       <div className="flex items-center border-b border-gray-900/10 pl-3 text-xs font-bold tracking-widest text-gray-600 uppercase dark:border-gray-500/30 dark:text-gray-400">
         <div className="flex min-w-0 flex-1 items-center gap-1.5 py-2 tabular-nums">
-          <span>{loading ? t('Loading ...') : t('{{count}} item(s)', { count: folderChildren.length })}</span>
+          <span>{loading ? t('Loading...') : t('{{count}} item(s)', { count: folderChildren.length })}</span>
           <span
             aria-hidden="true"
             className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center text-gray-400 transition-opacity duration-150 motion-reduce:transition-none ${

@@ -31,8 +31,9 @@ const Auth: FC<{ redirect: string }> = ({ redirect }) => {
       <div className="text-lg font-bold text-gray-900 dark:text-gray-100">{t('Enter Password')}</div>
 
       <p className="text-sm font-medium text-gray-500 dark:text-gray-400">
-        {t('This route (the folder itself and the files inside) is password protected. ') +
-          t('If you know the password, please enter it below.')}
+        {t(
+          'This route (the folder itself and the files inside) is password protected. If you know the password, please enter it below.',
+        )}
       </p>
 
       <div className="flex items-center gap-2">

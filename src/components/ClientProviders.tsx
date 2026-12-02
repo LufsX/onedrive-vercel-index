@@ -8,6 +8,9 @@ export type { Messages }
 
 type TranslationOptions = Record<string, unknown> & { count?: number | string; context?: string }
 
+/** The subset of the translator that text helpers need. */
+export type Translate = (key: string, options?: TranslationOptions) => string
+
 /** Translate the flat catalogues without interpreting their rich-text tags. */
 export function createTranslator(locale: string, messages: Messages) {
   const plurals = new Intl.PluralRules(locale)

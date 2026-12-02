@@ -97,7 +97,7 @@ export default function CustomEmbedLinkMenu({
       </Description>
 
       <label className={uiFieldLabel}>
-        {t('Filename')}
+        {t('Name')}
         <input
           className={`${uiInput} mt-1 mb-3 w-full font-mono`}
           ref={focusInputRef}

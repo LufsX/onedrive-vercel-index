@@ -91,8 +91,9 @@ export default function NavbarLogoutDialog({
           <section>
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">{t('Folder authorization')}</h3>
             <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
-              {t('These tokens are used to authenticate yourself into password protected folders, ') +
-                t('clearing them means that you will need to re-enter the passwords again.')}
+              {t(
+                'These tokens authenticate you into password protected folders. Clearing them means you will need to re-enter the passwords again.',
+              )}
             </p>
             <div className="mt-2 max-h-32 overflow-y-auto font-mono text-sm dark:text-gray-100">
               {siteConfig.protectedRoutes
