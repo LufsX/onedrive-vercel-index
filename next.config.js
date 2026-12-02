@@ -13,6 +13,10 @@ const nextConfig = {
   compress: true,
   poweredByHeader: false,
 
+  async headers() {
+    return [{ source: '/api/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }] }]
+  },
+
   // Image optimization
   images: {
     formats: ['image/avif', 'image/webp'],

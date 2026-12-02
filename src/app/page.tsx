@@ -1,6 +1,15 @@
+import type { Metadata } from 'next'
+import siteConfig from '../../config/site.config'
+import { matchProtectedPath } from '../utils/protectedPath'
 import Navbar from '../components/Navbar'
 import FileListing from '../components/FileListing'
 import Footer from '../components/Footer'
+
+export async function generateMetadata(props: PageProps<'/'>): Promise<Metadata> {
+  const query = await props.searchParams
+  const index = !matchProtectedPath('/', siteConfig.protectedRoutes) && Object.keys(query).length === 0
+  return { robots: { index, follow: index } }
+}
 
 export default function Home() {
   return (
