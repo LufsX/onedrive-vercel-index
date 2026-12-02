@@ -3,7 +3,7 @@
 import React from 'react'
 
 export function PreviewContainer({ children }: { children: React.ReactNode }): React.ReactElement {
-  return <div className="rounded bg-white p-3 shadow-xs dark:bg-gray-900 dark:text-white">{children}</div>
+  return <div className="min-h-36 rounded bg-white p-3 shadow-xs dark:bg-gray-900 dark:text-white">{children}</div>
 }
 
 export function DownloadBtnContainer({ children }: { children: React.ReactNode }): React.ReactElement {

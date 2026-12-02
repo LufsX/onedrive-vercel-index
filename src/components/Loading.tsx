@@ -1,18 +1,35 @@
 'use client'
 
-const Loading: React.FC<{ loadingText: string }> = ({ loadingText }) => {
+const iconSizes = {
+  sm: 'h-4 w-4',
+  md: 'h-5 w-5',
+} as const
+
+export type LoadingIconSize = keyof typeof iconSizes
+
+const Loading: React.FC<{ loadingText: string; className?: string }> = ({ loadingText, className = '' }) => {
   return (
-    <div className="fade-in flex items-center justify-center gap-1 rounded py-32 dark:text-white">
-      <LoadingIcon className="mr-3 -ml-1 h-5 w-5 animate-spin" />
+    <div
+      className={`fade-in flex min-h-[120px] items-center justify-center gap-2 rounded py-10 text-sm leading-5 dark:text-white ${className}`.trim()}
+    >
+      <LoadingIcon size="md" className="shrink-0" />
       <div>{loadingText}</div>
     </div>
   )
 }
 
-// As there is no CSS-in-JS styling system, pass class list to override styles
-export const LoadingIcon: React.FC<{ className?: string }> = ({ className }) => {
+export const LoadingIcon: React.FC<{ size?: LoadingIconSize; className?: string }> = ({
+  size = 'sm',
+  className = '',
+}) => {
   return (
-    <svg className={className} xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" aria-hidden="true">
+    <svg
+      className={`motion-safe:animate-spin ${iconSizes[size]} ${className}`.trim()}
+      xmlns="http://www.w3.org/2000/svg"
+      fill="none"
+      viewBox="0 0 24 24"
+      aria-hidden="true"
+    >
       <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
       <path
         className="opacity-75"

@@ -1,13 +1,15 @@
 'use client'
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import dynamic from 'next/dynamic'
 import { Upload } from 'lucide-react'
 
-import UploadDialog from './UploadDialog'
 import { LoadingIcon } from './Loading'
 import { useTranslations } from './ClientProviders'
 import { uiPanel } from './uiStyles'
 import type { UploadQueueSnapshot } from '../utils/uploadQueue'
+
+const UploadDialog = dynamic(() => import('./UploadDialog'), { ssr: false })
 
 type UploadContextValue = {
   openUploads: (path: string) => void
@@ -49,6 +51,7 @@ export default function UploadProvider({ children }: { children: ReactNode }) {
     setPaths(previous => (previous.includes(path) ? previous : [...previous, path]))
     setActivePath(path)
   }, [])
+  const actions = useMemo(() => ({ openUploads, registerRefresh }), [openUploads, registerRefresh])
   const updateSnapshot = useCallback((path: string, snapshot: UploadQueueSnapshot) => {
     setSnapshots(previous => ({ ...previous, [path]: snapshot }))
   }, [])
@@ -71,7 +74,7 @@ export default function UploadProvider({ children }: { children: ReactNode }) {
   }, [running])
 
   return (
-    <UploadContext.Provider value={{ openUploads, registerRefresh }}>
+    <UploadContext.Provider value={actions}>
       {children}
       {paths.map(path => (
         <UploadDialog
@@ -96,7 +99,7 @@ export default function UploadProvider({ children }: { children: ReactNode }) {
               aria-label={`${t('View uploads')}: ${path}`}
             >
               {snapshot.running ? (
-                <LoadingIcon className="h-4 w-4 shrink-0 motion-safe:animate-spin" />
+                <LoadingIcon size="sm" className="shrink-0" />
               ) : (
                 <Upload className="h-4 w-4 shrink-0 text-blue-600 dark:text-blue-400" />
               )}
@@ -106,7 +109,7 @@ export default function UploadProvider({ children }: { children: ReactNode }) {
                   {path.split('/').map(decodeURIComponent).join('/')}
                 </span>
               </span>
-              <span className="ml-2 shrink-0 font-mono text-xs text-gray-500">
+              <span className="ml-2 shrink-0 font-mono text-xs text-gray-500 tabular-nums dark:text-gray-400">
                 {snapshot.items.filter(item => item.state === 'done').length}/{snapshot.items.length}
               </span>
             </button>

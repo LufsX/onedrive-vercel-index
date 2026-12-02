@@ -54,7 +54,7 @@ const AudioPlayer: FC<{ file: OdFileObject; audioUrl: string; thumbnail: string 
           <div className="relative flex aspect-square w-full items-center justify-center rounded bg-gray-100 transition-all duration-75 md:w-48 dark:bg-gray-700">
             {playerStatus === PlayerState.Loading && (
               <div className="absolute z-20 flex h-full w-full items-center justify-center bg-white opacity-80 dark:bg-gray-800">
-                <LoadingIcon className="z-10 inline-block h-5 w-5 animate-spin" />
+                <LoadingIcon size="md" className="z-10 inline-block" />
               </div>
             )}
 
@@ -63,7 +63,7 @@ const AudioPlayer: FC<{ file: OdFileObject; audioUrl: string; thumbnail: string 
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   className={`h-full w-full rounded-full object-cover object-top ${
-                    playerStatus === PlayerState.Playing ? 'animate-spin-slow' : ''
+                    playerStatus === PlayerState.Playing ? 'motion-safe:animate-spin-slow' : ''
                   }`}
                   src={thumbnail}
                   alt={file.name}
@@ -71,14 +71,16 @@ const AudioPlayer: FC<{ file: OdFileObject; audioUrl: string; thumbnail: string 
                 />
               </div>
             ) : (
-              <Music className={`z-10 h-8 w-8 ${playerStatus === PlayerState.Playing ? 'animate-spin' : ''}`} />
+              <Music
+                className={`z-10 h-8 w-8 ${playerStatus === PlayerState.Playing ? 'motion-safe:animate-spin' : ''}`}
+              />
             )}
           </div>
 
-          <div className="flex w-full flex-col justify-between">
+          <div className="flex min-w-0 w-full flex-col justify-between">
             <div>
-              <div className="mb-2 font-medium">{file.name}</div>
-              <div className="mb-4 text-sm text-gray-500">
+              <div className="mb-2 text-sm leading-5 font-medium [overflow-wrap:anywhere]">{file.name}</div>
+              <div className="mb-4 text-sm leading-5 text-gray-500 tabular-nums dark:text-gray-400">
                 {t('Last modified:') + ' ' + formatModifiedDateTime(file.lastModifiedDateTime, datetimeFormat)}
               </div>
             </div>
@@ -100,7 +102,7 @@ const AudioPlayer: FC<{ file: OdFileObject; audioUrl: string; thumbnail: string 
               onError={() => setPlayerStatus(PlayerState.Error)}
             />
             {playerStatus === PlayerState.Error && (
-              <p role="alert" className="mt-2 text-sm text-red-500">
+              <p role="alert" className="mt-2 text-sm text-red-500 dark:text-red-400">
                 {t(
                   'Unable to play this media. The format may not be supported by your browser. Download it to play locally.',
                 )}

@@ -101,7 +101,7 @@ export default function OAuthStep3() {
               {t('Get a new code')}
             </button>
             <button type="submit" disabled={state === 'working'} className={uiPrimaryButton}>
-              {state === 'working' && <LoadingIcon className="h-4 w-4 motion-safe:animate-spin" />}
+              {state === 'working' && <LoadingIcon size="sm" />}
               {t(state === 'working' ? 'Storing tokens' : 'Store tokens')}
               {state !== 'working' && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
             </button>

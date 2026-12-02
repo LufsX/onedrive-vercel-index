@@ -80,7 +80,7 @@ export default function OAuthStep2() {
             </label>
             <input
               id="oauth-redirected-url"
-              className={uiInput}
+              className={`${uiInput} font-mono`}
               autoComplete="off"
               spellCheck={false}
               autoCapitalize="none"
@@ -137,7 +137,7 @@ export default function OAuthStep2() {
                 {t('Step 1/3: Preparations')}
               </button>
               <button type="submit" className={uiPrimaryButton} disabled={!authCode || buttonLoading}>
-                {buttonLoading && <LoadingIcon className="h-4 w-4 motion-safe:animate-spin" />}
+                {buttonLoading && <LoadingIcon size="sm" />}
                 {t(buttonLoading ? 'Requesting tokens' : 'Get tokens')}
                 {!buttonLoading && <ArrowRight aria-hidden="true" className="h-4 w-4" />}
               </button>

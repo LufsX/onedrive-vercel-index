@@ -32,7 +32,7 @@ export function SetupStatus({
       className={`fade-in flex items-start gap-2 rounded border p-3 text-sm ${colors[tone]}`}
     >
       {busy ? (
-        <LoadingIcon className="mt-0.5 h-4 w-4 shrink-0 motion-safe:animate-spin" />
+        <LoadingIcon size="sm" className="mt-0.5 shrink-0" />
       ) : tone === 'success' ? (
         <CircleCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0" />
       ) : (
@@ -67,7 +67,7 @@ export function SetupSessionState({ status, retry }: { status: string; retry: ()
           onClick={() => void refresh()}
           className={`${uiButton} bg-gray-100 dark:bg-gray-800`}
         >
-          {busy && <LoadingIcon className="h-4 w-4 motion-safe:animate-spin" />}
+          {busy && <LoadingIcon size="sm" />}
           {t(busy ? 'Loading...' : 'Retry')}
         </button>
       </div>
@@ -109,7 +109,7 @@ export default function SetupShell({
                   key={label}
                   aria-current={index === step ? 'step' : undefined}
                   title={label}
-                  className={`flex h-6 w-6 items-center justify-center rounded border text-xs font-medium ${
+                  className={`flex h-6 w-6 items-center justify-center rounded border text-xs font-medium tabular-nums ${
                     index === step
                       ? 'border-blue-600 bg-blue-600 text-white'
                       : 'border-gray-400/30 bg-white text-gray-500 dark:bg-gray-900 dark:text-gray-400'

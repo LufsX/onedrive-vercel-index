@@ -132,7 +132,7 @@ export default function OAuthStep0() {
                 </span>
                 <div className="min-w-0">
                   <h3 className="text-sm font-medium text-gray-800 dark:text-gray-200">
-                    <span className="mr-1.5 font-mono text-xs text-gray-400">0{index + 1}</span>
+                    <span className="mr-1.5 font-mono text-xs text-gray-400 tabular-nums">0{index + 1}</span>
                     {t(title)}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-gray-500 dark:text-gray-400">{t(detail)}</p>
@@ -216,7 +216,7 @@ export default function OAuthStep0() {
                     rows={4}
                     spellCheck={false}
                     autoComplete="off"
-                    className={`mt-1 block ${uiInput}`}
+                    className={`mt-1 block ${uiInput} font-mono`}
                   />
                 </label>
               ) : (
@@ -237,7 +237,7 @@ export default function OAuthStep0() {
                         value={value}
                         spellCheck={false}
                         autoComplete="off"
-                        className={`mt-1 block ${uiInput}`}
+                        className={`mt-1 block ${uiInput} font-mono`}
                       />
                     </label>
                   ))}
@@ -286,11 +286,7 @@ export default function OAuthStep0() {
                   </button>
                 )}
                 <button type="submit" disabled={busy} className={uiPrimaryButton}>
-                  {busy ? (
-                    <LoadingIcon className="h-4 w-4 motion-safe:animate-spin" />
-                  ) : (
-                    <KeyRound className="h-4 w-4" />
-                  )}
+                  {busy ? <LoadingIcon size="sm" /> : <KeyRound className="h-4 w-4" />}
                   {t(busy ? 'Loading...' : 'Generate configuration')}
                 </button>
               </div>
@@ -308,7 +304,7 @@ export default function OAuthStep0() {
                   onChange={event => setPassword(event.target.value)}
                   aria-invalid={!!error}
                   aria-describedby={error ? 'admin-error' : undefined}
-                  className={`mt-1 block ${uiInput}`}
+                  className={`mt-1 block ${uiInput} font-mono`}
                 />
               </label>
               {error && (
@@ -318,7 +314,7 @@ export default function OAuthStep0() {
               )}
               <div className="flex justify-end border-t border-gray-400/30 pt-3">
                 <button type="submit" disabled={busy} className={uiPrimaryButton}>
-                  {busy ? <LoadingIcon className="h-4 w-4 motion-safe:animate-spin" /> : <LogIn className="h-4 w-4" />}
+                  {busy ? <LoadingIcon size="sm" /> : <LogIn className="h-4 w-4" />}
                   {t(busy ? 'Loading...' : 'Login')}
                 </button>
               </div>
@@ -388,7 +384,7 @@ function PasswordFields({
             onChange={event => update(event.target.value)}
             aria-invalid={!!error}
             aria-describedby={error ? 'admin-error' : undefined}
-            className={`mt-1 block ${uiInput}`}
+            className={`mt-1 block ${uiInput} font-mono`}
           />
         </label>
       ))}

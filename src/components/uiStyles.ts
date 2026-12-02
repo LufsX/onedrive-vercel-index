@@ -10,7 +10,7 @@ export const uiIconButton =
 export const uiRowIconButton =
   'inline-flex size-9 shrink-0 cursor-pointer items-center justify-center rounded align-middle text-gray-500 transition-colors duration-150 hover:bg-gray-100 hover:text-gray-700 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-blue-400 disabled:cursor-not-allowed disabled:opacity-50 md:size-6 dark:text-gray-400 dark:hover:bg-gray-800 dark:hover:text-gray-200 motion-reduce:transition-none'
 export const uiInput =
-  'h-9 w-full min-w-0 rounded border border-gray-400/30 bg-gray-50 px-3 font-mono text-sm leading-5 text-gray-900 transition-colors duration-150 focus:ring-2 focus:ring-blue-400 focus:outline-hidden disabled:opacity-50 dark:bg-gray-800 dark:text-white motion-reduce:transition-none'
+  'h-9 w-full min-w-0 rounded border border-gray-400/30 bg-gray-50 px-3 text-sm leading-5 text-gray-900 transition-colors duration-150 focus:ring-2 focus:ring-blue-400 focus:outline-hidden disabled:opacity-50 dark:bg-gray-800 dark:text-white motion-reduce:transition-none'
 export const uiPanel =
   'rounded border border-gray-400/30 bg-white text-sm text-gray-700 shadow-xs dark:bg-gray-900 dark:text-gray-300 dark:shadow-none'
 export const uiFieldLabel = 'block text-sm font-medium text-gray-700 dark:text-gray-300'

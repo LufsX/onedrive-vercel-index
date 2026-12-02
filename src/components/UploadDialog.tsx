@@ -240,7 +240,7 @@ export default function UploadDialog({
           </p>
 
           <div className="flex items-center justify-between gap-2 text-xs text-gray-500 dark:text-gray-400">
-            <span role="status" className="min-w-0">
+            <span role="status" className="min-w-0 tabular-nums">
               {queue.items.length
                 ? t('{{completed}} of {{total}} file(s) uploaded', { completed, total: queue.items.length })
                 : t('Upload queue is empty. Add files to begin uploading.')}
@@ -257,7 +257,7 @@ export default function UploadDialog({
                   {t('Clear completed')}
                 </button>
               )}
-              {queue.items.length > 0 && <span className="font-mono">{humanFileSize(totalBytes)}</span>}
+              {queue.items.length > 0 && <span className="font-mono tabular-nums">{humanFileSize(totalBytes)}</span>}
             </div>
           </div>
 
@@ -303,22 +303,24 @@ export default function UploadDialog({
                         {item.file.name}
                       </p>
                       <div className="mt-0.5 flex items-start gap-2 text-xs">
-                        <span className="shrink-0 font-mono text-gray-400">{humanFileSize(item.file.size)}</span>
+                        <span className="shrink-0 font-mono text-gray-400 tabular-nums">
+                          {humanFileSize(item.file.size)}
+                        </span>
                         <span
                           role={error ? 'alert' : undefined}
-                          className={
+                          className={`min-w-0 [overflow-wrap:anywhere] tabular-nums ${
                             error
                               ? 'text-red-500 dark:text-red-400'
                               : item.state === 'done'
                                 ? 'text-green-600 dark:text-green-400'
                                 : 'text-gray-500 dark:text-gray-400'
-                          }
+                          }`}
                         >
                           {status}
                         </span>
                       </div>
                       {item.state === 'done' && item.backupName && (
-                        <p className="mt-0.5 text-xs break-all text-gray-500 dark:text-gray-400">
+                        <p className="mt-0.5 text-xs [overflow-wrap:anywhere] text-gray-500 dark:text-gray-400">
                           {t('Previous file saved as {{name}}.', { name: item.backupName })}
                         </p>
                       )}
@@ -337,7 +339,7 @@ export default function UploadDialog({
                     <div className="flex shrink-0 items-center gap-1">
                       <span className="flex h-7 w-7 items-center justify-center">
                         {item.state === 'uploading' ? (
-                          <LoadingIcon className="h-4 w-4 motion-safe:animate-spin" />
+                          <LoadingIcon size="sm" />
                         ) : item.state === 'done' ? (
                           <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400" />
                         ) : item.state === 'queued' ? (

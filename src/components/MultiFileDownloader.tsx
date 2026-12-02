@@ -33,7 +33,7 @@ export function DownloadingToast({
       <FileArchive className="h-5 w-5 shrink-0 text-blue-600 dark:text-blue-400" />
       <div className="min-w-0 flex-1 py-1">
         <div className="flex items-center justify-between gap-2 text-sm font-medium">
-          <span>{label}</span>
+          <span className="min-w-0 truncate">{label}</span>
           <span className="font-mono text-xs whitespace-nowrap text-gray-500 tabular-nums dark:text-gray-400">
             {progress.phase === 'compressing'
               ? `${percent?.toFixed(0)}%`
