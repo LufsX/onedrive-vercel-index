@@ -12,7 +12,6 @@ const graphemes = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
 
 /** The emoji starting a name, including joined and skin tone sequences. */
 export function firstEmoji(name: string): string | undefined {
-  const first = Array.from(graphemes.segment(name))[0]
-  if (!first || !leadingEmoji.test(first.segment)) return undefined
-  return first.segment
+  if (!leadingEmoji.test(name)) return undefined
+  return graphemes.segment(name).containing(0)?.segment
 }
