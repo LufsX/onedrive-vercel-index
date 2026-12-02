@@ -376,6 +376,7 @@ test('without a hash refresh requests and accepts only read-only scopes', async 
     }, Date, {})
     const valid = scope === 'User.Read Files.Read'
     assert.equal(await api.getAccessToken(), valid ? 'new' : '')
+    assert.equal(f.reads(), 2)
     assert.equal(requested, 'user.read files.read offline_access')
     assert.equal((await store.getOdAuthTokens(true)).refreshToken, valid ? 'next' : 'refresh')
     assert.equal(f.data.has('test:refresh_token_lock'), false)

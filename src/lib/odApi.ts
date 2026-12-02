@@ -32,11 +32,13 @@ const ACCESS_TOKEN_MIN_TTL_SECONDS = 120
 
 let refreshInFlight: { generation: number; promise: Promise<string> } | null = null
 
-async function refreshAccessToken(): Promise<string> {
+async function refreshAccessToken(initial: Awaited<ReturnType<typeof getOdAuthTokens>>): Promise<string> {
   const deadline = Date.now() + 2000
+  let firstRead: typeof initial | undefined = initial
   try {
     while (Date.now() < deadline) {
-      const current = await getOdAuthTokens(true)
+      const current = firstRead ?? await getOdAuthTokens(true)
+      firstRead = undefined
       if (typeof current.accessToken === 'string' && current.accessToken && current.accessTokenTtl > ACCESS_TOKEN_MIN_TTL_SECONDS) {
         return current.accessToken
       }
@@ -109,12 +111,12 @@ async function refreshAccessToken(): Promise<string> {
  */
 export async function getAccessToken(): Promise<string> {
   const version = tokenStoreGeneration()
-  const { accessToken, refreshToken, accessTokenTtl: ttl } = await getOdAuthTokens()
+  const tokens = await getOdAuthTokens()
+  const { accessToken, refreshToken, accessTokenTtl: ttl } = tokens
   if (version !== tokenStoreGeneration()) return getAccessToken()
   const hasAccessToken = typeof accessToken === 'string' && accessToken !== ''
 
   if (hasAccessToken && ttl > ACCESS_TOKEN_MIN_TTL_SECONDS) {
-    console.log('Fetch access token from storage.')
     return accessToken
   }
 
@@ -125,7 +127,7 @@ export async function getAccessToken(): Promise<string> {
 
   const generation = tokenStoreGeneration()
   if (!refreshInFlight || refreshInFlight.generation !== generation) {
-    const flight = { generation, promise: refreshAccessToken() }
+    const flight = { generation, promise: refreshAccessToken(tokens) }
     refreshInFlight = flight
     void flight.promise.finally(() => {
       if (refreshInFlight === flight) refreshInFlight = null
