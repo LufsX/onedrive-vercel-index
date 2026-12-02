@@ -20,7 +20,9 @@ function update(next: Session) {
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
-  return () => { listeners.delete(listener) }
+  return () => {
+    listeners.delete(listener)
+  }
 }
 
 async function refresh() {
@@ -30,10 +32,17 @@ async function refresh() {
     const response = await fetch('/api/admin/session', { cache: 'no-store' })
     if (!response.ok) throw new Error('Session unavailable')
     const data = await response.json()
-    if (typeof data.authenticated !== 'boolean' || typeof data.initialized !== 'boolean' ||
-        (data.authenticated && !data.initialized)) throw new Error('Invalid session')
+    if (
+      typeof data.authenticated !== 'boolean' ||
+      typeof data.initialized !== 'boolean' ||
+      (data.authenticated && !data.initialized)
+    )
+      throw new Error('Invalid session')
     if (request === version) {
-      update({ ...session, status: !data.initialized ? 'uninitialized' : data.authenticated ? 'authenticated' : 'anonymous' })
+      update({
+        ...session,
+        status: !data.initialized ? 'uninitialized' : data.authenticated ? 'authenticated' : 'anonymous',
+      })
     }
   } catch {
     if (request === version) update({ ...session, status: 'error' })
@@ -89,13 +98,20 @@ export function endAdminUpload() {
 
 export default function useAdminSession() {
   const bootstrap = useAdminSessionBootstrap()
-  const initial = useMemo<Session>(() => ({
-    status: bootstrap.status === 'anonymous' && bootstrap.hasSessionCookie ? 'loading' : bootstrap.status,
-    busy: false,
-    uploading: false,
-  }), [bootstrap.status, bootstrap.hasSessionCookie])
+  const initial = useMemo<Session>(
+    () => ({
+      status: bootstrap.status === 'anonymous' && bootstrap.hasSessionCookie ? 'loading' : bootstrap.status,
+      busy: false,
+      uploading: false,
+    }),
+    [bootstrap.status, bootstrap.hasSessionCookie],
+  )
   // Server renders always read this request's bootstrap; effects initialize only the client store.
-  const current = useSyncExternalStore(subscribe, () => started ? session : initial, () => initial)
+  const current = useSyncExternalStore(
+    subscribe,
+    () => (started ? session : initial),
+    () => initial,
+  )
   useEffect(() => {
     if (!started) {
       started = true

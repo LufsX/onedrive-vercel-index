@@ -18,7 +18,9 @@ export function revealObfuscatedToken(obfuscated: string): string {
 }
 
 // Generate the Microsoft OAuth 2.0 authorization URL, used for requesting the authorisation code
-export function generateAuthorisationUrl(apiConfig: Pick<ClientApiConfig, 'clientId' | 'redirectUri' | 'authApi' | 'scope'>): string {
+export function generateAuthorisationUrl(
+  apiConfig: Pick<ClientApiConfig, 'clientId' | 'redirectUri' | 'authApi' | 'scope'>,
+): string {
   const { clientId, redirectUri, authApi, scope } = apiConfig
   const authUrl = authApi.replace('/token', '/authorize')
 
@@ -40,7 +42,13 @@ export function extractAuthCodeFromRedirected(url: string, redirectUri: string):
   try {
     const actual = new URL(url)
     const expected = new URL(redirectUri)
-    if (actual.origin !== expected.origin || actual.pathname !== expected.pathname || actual.username || actual.password) return ''
+    if (
+      actual.origin !== expected.origin ||
+      actual.pathname !== expected.pathname ||
+      actual.username ||
+      actual.password
+    )
+      return ''
     return actual.searchParams.get('code') ?? ''
   } catch {
     return ''
@@ -52,10 +60,7 @@ export function extractAuthCodeFromRedirected(url: string, redirectUri: string):
 // and returns the access token and refresh token on success.
 export async function requestTokenWithAuthCode(
   code: string,
-): Promise<
-  | { stored: true }
-  | { error: string; errorDescription: string; errorUri: string }
-> {
+): Promise<{ stored: true } | { error: string; errorDescription: string; errorUri: string }> {
   type Result = { stored?: boolean; error?: string; errorDescription?: string; errorUri?: string }
   try {
     const { data } = await upstreamRequest<Result>('/api/oauth/token', {

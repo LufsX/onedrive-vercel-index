@@ -13,13 +13,26 @@ const defaultScrypt = { N: 16384, r: 8, p: 1 }
 
 function parsePasswordHash(value: string): PasswordParameters | null {
   const fields = value.split(':')
-  if (fields.length !== 6 || fields[0] !== 'scrypt' || !fields.slice(1, 4).every(field => /^[1-9]\d*$/.test(field))) return null
+  if (fields.length !== 6 || fields[0] !== 'scrypt' || !fields.slice(1, 4).every(field => /^[1-9]\d*$/.test(field)))
+    return null
   const [, , , , salt, hash] = fields
   const [N, r, p] = fields.slice(1, 4).map(Number)
-  if (!/^[a-f0-9]{32}$/.test(salt) || !/^[a-f0-9]{128}$/.test(hash) ||
-      !Number.isSafeInteger(N) || N < 16384 || N > 65536 || (N & (N - 1)) !== 0 ||
-      !Number.isSafeInteger(r) || r < 8 || r > 16 || !Number.isSafeInteger(p) || p < 1 || p > 4 ||
-      N * r * p > 2097152) return null
+  if (
+    !/^[a-f0-9]{32}$/.test(salt) ||
+    !/^[a-f0-9]{128}$/.test(hash) ||
+    !Number.isSafeInteger(N) ||
+    N < 16384 ||
+    N > 65536 ||
+    (N & (N - 1)) !== 0 ||
+    !Number.isSafeInteger(r) ||
+    r < 8 ||
+    r > 16 ||
+    !Number.isSafeInteger(p) ||
+    p < 1 ||
+    p > 4 ||
+    N * r * p > 2097152
+  )
+    return null
   return { salt, hash, N, r, p }
 }
 
@@ -66,7 +79,7 @@ export async function readAdminBody(request: NextRequest): Promise<Record<string
       body += decoder.decode(value, { stream: true })
     }
     const parsed: unknown = JSON.parse(body + decoder.decode())
-    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed as Record<string, unknown> : null
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null
   } catch {
     return null
   } finally {
@@ -126,12 +139,17 @@ export async function requireAdmin(request: NextRequest): Promise<NextResponse |
 export async function checkAdminRateLimit(action: string, limit = 20): Promise<boolean> {
   const result = await getRedisClient().eval(
     "local n = redis.call('INCR', KEYS[1]); if n == 1 then redis.call('EXPIRE', KEYS[1], 600) end; return n",
-    1, key(`rate:${action}`),
+    1,
+    key(`rate:${action}`),
   )
   return typeof result === 'number' && result <= limit
 }
 
-async function passwordHash(password: string, salt: string, params: { N: number; r: number; p: number }): Promise<string> {
+async function passwordHash(
+  password: string,
+  salt: string,
+  params: { N: number; r: number; p: number },
+): Promise<string> {
   const hash = await new Promise<Buffer>((resolve, reject) => {
     scryptCallback(password, salt, 64, { ...params, maxmem: 256 * 1024 * 1024 }, (error, result) => {
       if (error) reject(error)
@@ -141,11 +159,16 @@ async function passwordHash(password: string, salt: string, params: { N: number;
   return hash.toString('hex')
 }
 
-export async function generateAdminSetup(password: unknown): Promise<{ passwordHash: string; sessionSecret: string } | null> {
+export async function generateAdminSetup(
+  password: unknown,
+): Promise<{ passwordHash: string; sessionSecret: string } | null> {
   if (typeof password !== 'string' || password.length < 8 || Buffer.byteLength(password) > 1024) return null
   const salt = randomBytes(16).toString('hex')
   const { N, r, p } = defaultScrypt
-  return { passwordHash: `scrypt:${N}:${r}:${p}:${salt}:${await passwordHash(password, salt, defaultScrypt)}`, sessionSecret: randomBytes(32).toString('hex') }
+  return {
+    passwordHash: `scrypt:${N}:${r}:${p}:${salt}:${await passwordHash(password, salt, defaultScrypt)}`,
+    sessionSecret: randomBytes(32).toString('hex'),
+  }
 }
 
 export async function loginAdmin(password: unknown): Promise<string | null> {
@@ -163,8 +186,11 @@ export async function loginAdmin(password: unknown): Promise<string | null> {
 
 export function setAdminCookie(response: NextResponse, token: string): void {
   response.cookies.set(cookieName, token, {
-    httpOnly: true, secure: process.env.NODE_ENV === 'production',
-    sameSite: 'strict', path: '/', maxAge: sessionSeconds,
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: sessionSeconds,
   })
 }
 
@@ -175,5 +201,11 @@ export async function logoutAdmin(request: NextRequest): Promise<boolean> {
 }
 
 export function clearAdminCookie(response: NextResponse): void {
-  response.cookies.set(cookieName, '', { httpOnly: true, secure: process.env.NODE_ENV === 'production', sameSite: 'strict', path: '/', maxAge: 0 })
+  response.cookies.set(cookieName, '', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: 'strict',
+    path: '/',
+    maxAge: 0,
+  })
 }

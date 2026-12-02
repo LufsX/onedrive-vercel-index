@@ -12,7 +12,7 @@ import siteConfig from '../../../config/site.config'
 import { adminError, checkAdminRateLimit, readAdminBody, requireAdmin, validateWriteRequest } from '../../lib/adminAuth'
 
 export async function POST(request: NextRequest) {
-  const rejected = validateWriteRequest(request) || await requireAdmin(request)
+  const rejected = validateWriteRequest(request) || (await requireAdmin(request))
   if (rejected) return rejected
   try {
     if (!(await checkAdminRateLimit('oauth'))) return adminError('rate_limited', 429)
@@ -80,7 +80,6 @@ export async function GET(request: NextRequest) {
   }
 
   if (raw) {
-
     const { data } = await upstreamRequest<{ '@microsoft.graph.downloadUrl': string }>(
       `${apiConfig.driveApi}/root${encodePath(cleanPath)}`,
       {

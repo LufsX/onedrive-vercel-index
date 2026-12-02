@@ -103,7 +103,9 @@ export async function handleRawFile(request: NextRequest): Promise<NextResponse>
                     // Keep the byte range byte-exact: no transfer encoding may be applied.
                     'Accept-Encoding': 'identity',
                     ...(range ? { Range: range } : {}),
-                    ...(range && request.headers.get('if-range') ? { 'If-Range': request.headers.get('if-range')! } : {}),
+                    ...(range && request.headers.get('if-range')
+                      ? { 'If-Range': request.headers.get('if-range')! }
+                      : {}),
                   },
                 }
               : {}),

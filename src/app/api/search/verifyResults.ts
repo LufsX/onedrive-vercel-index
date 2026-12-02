@@ -18,7 +18,13 @@ function batchLocation(): { endpoint: string; drivePath: string } | null {
 function makeRequest(result: unknown, index: number, drivePath: string): Request | null {
   if (!result || typeof result !== 'object' || Array.isArray(result)) return null
   const item = result as SearchResult
-  if (typeof item.id !== 'string' || !item.id || item.id === '.' || item.id === '..' || /[/\\\x00-\x1f\x7f]/.test(item.id)) {
+  if (
+    typeof item.id !== 'string' ||
+    !item.id ||
+    item.id === '.' ||
+    item.id === '..' ||
+    /[/\\\x00-\x1f\x7f]/.test(item.id)
+  ) {
     return null
   }
   try {
@@ -52,8 +58,12 @@ async function verifyBatch(
   const responses = new Map<string, any>()
   for (const response of data.responses) {
     if (
-      !response || typeof response !== 'object' || Array.isArray(response) ||
-      typeof response.id !== 'string' || !expected.has(response.id) || responses.has(response.id)
+      !response ||
+      typeof response !== 'object' ||
+      Array.isArray(response) ||
+      typeof response.id !== 'string' ||
+      !expected.has(response.id) ||
+      responses.has(response.id)
     ) {
       throw new Error('Invalid batch response.')
     }

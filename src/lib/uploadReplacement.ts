@@ -8,8 +8,15 @@ import { authorize, readJson } from '../app/api/upload/shared'
 import { checkAdminRateLimit } from './adminAuth'
 import { clearCache } from './cache'
 import {
-  ManagedItem, MutationError, mutationError, resolveManagedChild, resolveManagedDirectory,
-  resolveManagedItem, validManagedETag, validateManagedId, validateManagedPath,
+  ManagedItem,
+  MutationError,
+  mutationError,
+  resolveManagedChild,
+  resolveManagedDirectory,
+  resolveManagedItem,
+  validManagedETag,
+  validateManagedId,
+  validateManagedPath,
 } from './driveMutation'
 import { uploadDirectory, validUploadName, validUploadUrl } from './pathGuard'
 
@@ -17,7 +24,7 @@ const TTL = 24 * 60 * 60
 const SMALL = 4 * 1024 * 1024
 const MAX = 250 * 1024 ** 3
 const key = (id: string) => `${siteConfig.kvPrefix}upload:replacement:${id}`
-const join = (parent: string, name: string) => parent === '/' ? '/' + name : parent + '/' + name
+const join = (parent: string, name: string) => (parent === '/' ? '/' + name : parent + '/' + name)
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 type Receipt = { ok: true; backupName: string; item: ManagedItem }
@@ -34,7 +41,11 @@ type Job = {
   error?: { code: string; status: number }
 }
 export class ReplacementError extends MutationError {
-  constructor(code: string, status: number, public recovery: { backupName: string; tempName: string }) {
+  constructor(
+    code: string,
+    status: number,
+    public recovery: { backupName: string; tempName: string },
+  ) {
     super(code, status)
   }
 }
@@ -43,11 +54,16 @@ const uncertain = (job: Job) => new ReplacementError('write_uncertain', 502, rec
 
 export async function readReplacementBody(request: NextRequest, action: 'upload-prepare' | 'upload-commit') {
   let denied: Response | null
-  try { denied = await authorize(request) } catch { throw new MutationError('auth_unavailable', 503) }
-  if (denied) throw new MutationError(
-    denied.status === 401 ? 'unauthorized' : denied.status >= 500 ? 'auth_unavailable' : 'invalid_request',
-    denied.status,
-  )
+  try {
+    denied = await authorize(request)
+  } catch {
+    throw new MutationError('auth_unavailable', 503)
+  }
+  if (denied)
+    throw new MutationError(
+      denied.status === 401 ? 'unauthorized' : denied.status >= 500 ? 'auth_unavailable' : 'invalid_request',
+      denied.status,
+    )
   try {
     if (!(await checkAdminRateLimit(action, 120))) throw new MutationError('rate_limited', 429)
   } catch (error) {
@@ -58,7 +74,9 @@ export async function readReplacementBody(request: NextRequest, action: 'upload-
     const body = await readJson(request)
     if (!record(body)) throw new Error()
     return body
-  } catch { throw new MutationError('invalid_request', 400) }
+  } catch {
+    throw new MutationError('invalid_request', 400)
+  }
 }
 
 export function replacementOwner(request: NextRequest): string {
@@ -107,7 +125,10 @@ function config(token: string): UpstreamOptions {
 }
 
 export async function prepareReplacement(
-  token: string, owner: string, body: Record<string, unknown>, signal?: AbortSignal,
+  token: string,
+  owner: string,
+  body: Record<string, unknown>,
+  signal?: AbortSignal,
 ) {
   const { path, name, size } = validateInput(body)
   const target = await resolveManagedChild(token, path, name, signal)
@@ -118,23 +139,40 @@ export async function prepareReplacement(
   const tempName = `.__odvi-upload-${randomBytes(16).toString('hex')}.tmp`
   const prefix = `.__odvi-backup-${randomBytes(16).toString('hex')}-`
   // Truncate by UTF-16 units without leaving a split surrogate or trailing dot/space.
-  const suffix = target.name.slice(0, 255 - prefix.length).replace(/[\uD800-\uDBFF]$/, '').replace(/[. ]+$/, '')
+  const suffix = target.name
+    .slice(0, 255 - prefix.length)
+    .replace(/[\uD800-\uDBFF]$/, '')
+    .replace(/[. ]+$/, '')
   const backupName = prefix + (suffix || 'file')
   validateManagedPath(join(path, tempName))
   validateManagedPath(join(path, backupName))
   const jobId = randomBytes(32).toString('hex')
   const job: Job = {
-    owner, target, parentPath: path, parentId: parent.id, tempName, backupName, expectedSize: size, phase: 'pending',
+    owner,
+    target,
+    parentPath: path,
+    parentId: parent.id,
+    tempName,
+    backupName,
+    expectedSize: size,
+    phase: 'pending',
   }
   // Reserve the job before creating the session. No upload URL or access token is persisted.
   try {
-    if (await getRedisClient().set(key(jobId), JSON.stringify(job), 'EX', TTL, 'NX') !== 'OK') {
+    if ((await getRedisClient().set(key(jobId), JSON.stringify(job), 'EX', TTL, 'NX')) !== 'OK') {
       throw new Error()
     }
-  } catch { throw new MutationError('upstream_unavailable', 503) }
+  } catch {
+    throw new MutationError('upstream_unavailable', 503)
+  }
   try {
     const response = await upstreamRequest(
-      apiConfig.driveApi + '/items/' + encodeURIComponent(parent.id) + ':/' + encodeURIComponent(tempName) + ':/createUploadSession',
+      apiConfig.driveApi +
+        '/items/' +
+        encodeURIComponent(parent.id) +
+        ':/' +
+        encodeURIComponent(tempName) +
+        ':/createUploadSession',
       {
         method: 'POST',
         body: { item: { '@microsoft.graph.conflictBehavior': 'fail' } },
@@ -143,19 +181,32 @@ export async function prepareReplacement(
       },
     )
     const data: unknown = response.data
-    if (response.status !== 200 || !record(data) || !validUploadUrl(data.uploadUrl) ||
-        typeof data.expirationDateTime !== 'string' || !Number.isFinite(Date.parse(data.expirationDateTime)) ||
-        Date.parse(data.expirationDateTime) <= Date.now()) {
+    if (
+      response.status !== 200 ||
+      !record(data) ||
+      !validUploadUrl(data.uploadUrl) ||
+      typeof data.expirationDateTime !== 'string' ||
+      !Number.isFinite(Date.parse(data.expirationDateTime)) ||
+      Date.parse(data.expirationDateTime) <= Date.now()
+    ) {
       throw new MutationError('write_uncertain', 502)
     }
-    return { mode: 'replaceLarge' as const, jobId, uploadUrl: data.uploadUrl, expirationDateTime: data.expirationDateTime }
+    return {
+      mode: 'replaceLarge' as const,
+      jobId,
+      uploadUrl: data.uploadUrl,
+      expirationDateTime: data.expirationDateTime,
+    }
   } catch (error) {
     throw graphError(error, true)
-  } finally { clearCache() }
+  } finally {
+    clearCache()
+  }
 }
 
 const RELEASE = "if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) end; return 0"
-const SAVE = "if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end; redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3]); return 1"
+const SAVE =
+  "if redis.call('GET', KEYS[1]) ~= ARGV[1] then return 0 end; redis.call('SET', KEYS[2], ARGV[2], 'EX', ARGV[3]); return 1"
 
 async function childId(token: string, parentId: string, name: string): Promise<string> {
   try {
@@ -166,50 +217,72 @@ async function childId(token: string, parentId: string, name: string): Promise<s
     if (response.status !== 200 || !record(response.data)) throw new MutationError('upstream_unavailable', 502)
     validateManagedId(response.data.id)
     return response.data.id
-  } catch (error) { throw graphError(error, false) }
+  } catch (error) {
+    throw graphError(error, false)
+  }
 }
 
 async function rename(token: string, item: ManagedItem, name: string, parentId: string, parentPath: string) {
   try {
-    const response = await upstreamRequest(
-      apiConfig.driveApi + '/items/' + encodeURIComponent(item.id),
-      {
-        method: 'PATCH',
-        body: { '@microsoft.graph.conflictBehavior': 'fail', name },
-        ...config(token),
-        headers: { ...config(token).headers, 'If-Match': item.eTag },
-      },
-    )
+    const response = await upstreamRequest(apiConfig.driveApi + '/items/' + encodeURIComponent(item.id), {
+      method: 'PATCH',
+      body: { '@microsoft.graph.conflictBehavior': 'fail', name },
+      ...config(token),
+      headers: { ...config(token).headers, 'If-Match': item.eTag },
+    })
     const data: unknown = response.data
-    if (response.status !== 200 || !record(data) || data.id !== item.id || data.name !== name ||
-        data.size !== item.size || !validManagedETag(data.eTag) || !record(data.parentReference) ||
-        data.parentReference.id !== parentId || !record(data.file) || data.folder !== undefined ||
-        data.remoteItem !== undefined || data.root !== undefined) {
+    if (
+      response.status !== 200 ||
+      !record(data) ||
+      data.id !== item.id ||
+      data.name !== name ||
+      data.size !== item.size ||
+      !validManagedETag(data.eTag) ||
+      !record(data.parentReference) ||
+      data.parentReference.id !== parentId ||
+      !record(data.file) ||
+      data.folder !== undefined ||
+      data.remoteItem !== undefined ||
+      data.root !== undefined
+    ) {
       throw new MutationError('write_uncertain', 502)
     }
     return { id: item.id, name, path: join(parentPath, name), eTag: data.eTag, size: item.size, kind: 'file' as const }
-  } catch (error) { throw graphError(error, true) }
-  finally { clearCache() }
+  } catch (error) {
+    throw graphError(error, true)
+  } finally {
+    clearCache()
+  }
 }
 
 // Read by ID after an ambiguous first rename; never repeat that rename based on a guessed version.
 async function inspectOriginal(token: string, job: Job): Promise<void> {
   try {
-    const response = await upstreamRequest(
-      apiConfig.driveApi + '/items/' + encodeURIComponent(job.target.id),
-      { ...config(token), params: { select: 'id,name,eTag,parentReference,file,folder,remoteItem,size' } },
-    )
+    const response = await upstreamRequest(apiConfig.driveApi + '/items/' + encodeURIComponent(job.target.id), {
+      ...config(token),
+      params: { select: 'id,name,eTag,parentReference,file,folder,remoteItem,size' },
+    })
     const data: unknown = response.data
-    if (response.status !== 200 || !record(data) || data.id !== job.target.id ||
-        !validManagedETag(data.eTag) || !record(data.parentReference) || data.parentReference.id !== job.parentId) return
+    if (
+      response.status !== 200 ||
+      !record(data) ||
+      data.id !== job.target.id ||
+      !validManagedETag(data.eTag) ||
+      !record(data.parentReference) ||
+      data.parentReference.id !== job.parentId
+    )
+      return
     if (data.name === job.target.name || data.name === job.backupName) {
       await resolveManagedItem(token, join(job.parentPath, data.name), job.target.id)
     }
-  } catch { /* The durable committing/uncertain state forbids automatic re-execution. */ }
+  } catch {
+    /* The durable committing/uncertain state forbids automatic re-execution. */
+  }
 }
 
 export async function commitReplacement(token: string, owner: string, body: Record<string, unknown>): Promise<Receipt> {
-  if (typeof body.jobId !== 'string' || !/^[a-f0-9]{64}$/.test(body.jobId)) throw new MutationError('invalid_request', 400)
+  if (typeof body.jobId !== 'string' || !/^[a-f0-9]{64}$/.test(body.jobId))
+    throw new MutationError('invalid_request', 400)
   if (body.uploadedItemId !== undefined) validateManagedId(body.uploadedItemId)
   const redis = getRedisClient()
   const jobKey = key(body.jobId)
@@ -218,20 +291,24 @@ export async function commitReplacement(token: string, owner: string, body: Reco
   let locked = false
   let job: Job | undefined
   const save = async (value: Job) => {
-    if (await redis.eval(SAVE, 2, lockKey, jobKey, lockToken, JSON.stringify(value), String(TTL)) !== 1) {
+    if ((await redis.eval(SAVE, 2, lockKey, jobKey, lockToken, JSON.stringify(value), String(TTL))) !== 1) {
       throw new Error('Replacement state unavailable')
     }
   }
   const lockOwned = async () => {
-    if (await redis.get(lockKey) !== lockToken) throw new Error('Replacement lock expired')
+    if ((await redis.get(lockKey)) !== lockToken) throw new Error('Replacement lock expired')
   }
   try {
     // Check ownership before acquiring the lock so another admin cannot interfere with a job.
     const raw = await redis.get(jobKey)
     if (!raw) throw new MutationError('item_not_found', 404)
-    try { job = JSON.parse(raw) as Job } catch { throw new MutationError('upstream_unavailable', 503) }
+    try {
+      job = JSON.parse(raw) as Job
+    } catch {
+      throw new MutationError('upstream_unavailable', 503)
+    }
     if (!job || job.owner !== owner) throw new MutationError('unauthorized', 403)
-    if (await redis.set(lockKey, lockToken, 'EX', 120, 'NX') !== 'OK') throw uncertain(job)
+    if ((await redis.set(lockKey, lockToken, 'EX', 120, 'NX')) !== 'OK') throw uncertain(job)
     locked = true
     const freshRaw = await redis.get(jobKey)
     if (!freshRaw) throw new MutationError('item_not_found', 404)
@@ -248,7 +325,8 @@ export async function commitReplacement(token: string, owner: string, body: Reco
     if (original.kind !== 'file' || original.name !== job.target.name || named?.id !== original.id) {
       throw new MutationError('item_changed', 409)
     }
-    if (original.eTag !== job.target.eTag || named.eTag !== job.target.eTag) throw new MutationError('item_changed', 412)
+    if (original.eTag !== job.target.eTag || named.eTag !== job.target.eTag)
+      throw new MutationError('item_changed', 412)
     const tempId = await childId(token, job.parentId, job.tempName)
     if (tempId === original.id || (body.uploadedItemId !== undefined && tempId !== body.uploadedItemId)) {
       throw new MutationError('item_changed', 409)
@@ -259,7 +337,11 @@ export async function commitReplacement(token: string, owner: string, body: Reco
     }
     job.phase = 'committing'
     // Persist before any rename. A lost SET response cannot authorize another write.
-    try { await save(job) } catch { throw uncertain(job) }
+    try {
+      await save(job)
+    } catch {
+      throw uncertain(job)
+    }
     let backup: ManagedItem
     try {
       await lockOwned()
@@ -272,7 +354,11 @@ export async function commitReplacement(token: string, owner: string, body: Reco
       }
       job.phase = 'failed'
       job.error = { code: failure.code, status: failure.status }
-      try { await save(job) } catch { throw uncertain(job) }
+      try {
+        await save(job)
+      } catch {
+        throw uncertain(job)
+      }
       throw failure
     }
     let final: ManagedItem
@@ -286,8 +372,11 @@ export async function commitReplacement(token: string, owner: string, body: Reco
         try {
           await lockOwned()
           const freshBackup = await resolveManagedItem(token, backup.path, backup.id)
-          if (freshBackup.kind !== 'file' ||
-              await resolveManagedChild(token, job.parentPath, job.target.name) !== null) throw new Error()
+          if (
+            freshBackup.kind !== 'file' ||
+            (await resolveManagedChild(token, job.parentPath, job.target.name)) !== null
+          )
+            throw new Error()
           await lockOwned()
           await rename(token, freshBackup, job.target.name, job.parentId, job.parentPath)
           job.phase = 'failed'
@@ -303,19 +392,31 @@ export async function commitReplacement(token: string, owner: string, body: Reco
     const receipt: Receipt = { ok: true, backupName: job.backupName, item: final }
     job.phase = 'done'
     job.receipt = receipt
-    try { await save(job) } catch { throw uncertain(job) }
+    try {
+      await save(job)
+    } catch {
+      throw uncertain(job)
+    }
     return receipt
   } catch (error) {
     if (job && (job.phase === 'committing' || error instanceof ReplacementError)) {
       job.phase = 'uncertain'
       delete job.receipt
-      try { await save(job) } catch { /* A persisted committing state is also non-retryable. */ }
+      try {
+        await save(job)
+      } catch {
+        /* A persisted committing state is also non-retryable. */
+      }
       throw uncertain(job)
     }
     throw mutationError(error)
   } finally {
     if (locked) {
-      try { await redis.eval(RELEASE, 1, lockKey, lockToken) } catch { /* Lock expires automatically. */ }
+      try {
+        await redis.eval(RELEASE, 1, lockKey, lockToken)
+      } catch {
+        /* Lock expires automatically. */
+      }
     }
   }
 }

@@ -1,5 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminError, adminUnavailable, checkAdminRateLimit, isAdminConfigurationValid, isAdminInitialized, loginAdmin, readAdminBody, setAdminCookie, validateWriteRequest } from '../../../../lib/adminAuth'
+import {
+  adminError,
+  adminUnavailable,
+  checkAdminRateLimit,
+  isAdminConfigurationValid,
+  isAdminInitialized,
+  loginAdmin,
+  readAdminBody,
+  setAdminCookie,
+  validateWriteRequest,
+} from '../../../../lib/adminAuth'
 
 export async function POST(request: NextRequest) {
   const rejected = validateWriteRequest(request)

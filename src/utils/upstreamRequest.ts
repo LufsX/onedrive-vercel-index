@@ -92,7 +92,10 @@ function isRawBody(value: UpstreamBody): value is string | Buffer | Uint8Array |
   )
 }
 
-async function readBody(response: Response, responseType: NonNullable<UpstreamOptions['responseType']>): Promise<unknown> {
+async function readBody(
+  response: Response,
+  responseType: NonNullable<UpstreamOptions['responseType']>,
+): Promise<unknown> {
   if (responseType === 'none' || response.status === 204 || response.status === 205) return undefined
   if (responseType === 'body') return response.body
   if (responseType === 'buffer') return response.body ? Buffer.from(await response.arrayBuffer()) : Buffer.alloc(0)

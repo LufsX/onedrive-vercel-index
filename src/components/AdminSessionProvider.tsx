@@ -18,6 +18,9 @@ export function useAdminSessionBootstrap(): AdminSessionBootstrap {
 export default function AdminSessionProvider({
   bootstrap,
   children,
-}: { bootstrap: AdminSessionBootstrap; children: ReactNode }) {
+}: {
+  bootstrap: AdminSessionBootstrap
+  children: ReactNode
+}) {
   return <AdminSessionContext.Provider value={bootstrap}>{children}</AdminSessionContext.Provider>
 }

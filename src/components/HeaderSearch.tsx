@@ -1,6 +1,15 @@
 'use client'
 
-import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent, type MouseEvent } from 'react'
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type FormEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Search } from 'lucide-react'
@@ -78,7 +87,11 @@ function useDriveItemSearch() {
 }
 
 const SearchResultIcon = ({ driveItem }: { driveItem: OdSearchResult[number] }) => (
-  <FileIcon name={driveItem.name} folder={!driveItem.file} className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400" />
+  <FileIcon
+    name={driveItem.name}
+    folder={!driveItem.file}
+    className="h-4 w-4 shrink-0 text-gray-500 dark:text-gray-400"
+  />
 )
 
 function SearchResultItemTemplate({
@@ -127,12 +140,15 @@ function SearchResultItemTemplate({
       >
         <SearchResultIcon driveItem={driveItem} />
         <div className="min-w-0 flex-1 space-y-0.5">
-          <div className="truncate text-sm leading-5 font-medium text-gray-900 dark:text-gray-100" title={driveItem.name}>
+          <div
+            className="truncate text-sm leading-5 font-medium text-gray-900 dark:text-gray-100"
+            title={driveItem.name}
+          >
             {driveItem.name}
           </div>
           <div
             className={`truncate font-mono text-xs leading-4 text-gray-500 dark:text-gray-400${
-              loading ? ' motion-safe:animate-pulse' : ''
+              loading ? 'motion-safe:animate-pulse' : ''
             }`}
             title={itemDescription}
           >
@@ -389,7 +405,8 @@ export default function HeaderSearch() {
     }
   }
 
-  const activeDescendant = isOpen && activeIndex >= 0 && activeIndex < items.length ? `${listboxId}-option-${activeIndex}` : undefined
+  const activeDescendant =
+    isOpen && activeIndex >= 0 && activeIndex < items.length ? `${listboxId}-option-${activeIndex}` : undefined
 
   return (
     <form
@@ -461,7 +478,10 @@ export default function HeaderSearch() {
             )}
             {results.status === 'error' && (
               <li role="presentation" className={styles.status}>
-                <div role="alert" className="flex min-w-0 max-w-full flex-col items-center gap-2 text-center text-sm font-medium">
+                <div
+                  role="alert"
+                  className="flex max-w-full min-w-0 flex-col items-center gap-2 text-center text-sm font-medium"
+                >
                   <p className="max-w-full text-xs [overflow-wrap:anywhere] text-gray-600 dark:text-gray-300">
                     {t('Error: {{message}}', { message: results.error.message })}
                   </p>

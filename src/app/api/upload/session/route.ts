@@ -25,7 +25,10 @@ function renamedFile(name: string, index: number): string {
   const stem = extension ? name.slice(0, dot) : name
   const suffix = ` (${index})`
   const capacity = 255 - extension.length - suffix.length
-  const prefix = Array.from(stem).reduce((result, char) => result.length + char.length <= capacity ? result + char : result, '')
+  const prefix = Array.from(stem).reduce(
+    (result, char) => (result.length + char.length <= capacity ? result + char : result),
+    '',
+  )
   return prefix + suffix + extension
 }
 
@@ -49,7 +52,14 @@ export async function POST(request: NextRequest) {
   const limit = uploadLimit()
   if (limit === null) return errorResponse('Invalid upload limit configuration.', 503)
   const directory = uploadDirectory(path)
-  if (!directory || !validUploadName(name) || !Number.isSafeInteger(size) || (size as number) < 0 || (size as number) > limit || (conflictBehavior !== 'fail' && conflictBehavior !== 'rename')) {
+  if (
+    !directory ||
+    !validUploadName(name) ||
+    !Number.isSafeInteger(size) ||
+    (size as number) < 0 ||
+    (size as number) > limit ||
+    (conflictBehavior !== 'fail' && conflictBehavior !== 'rename')
+  ) {
     return errorResponse('Invalid upload path, name or size.', 400)
   }
 
@@ -79,16 +89,13 @@ export async function POST(request: NextRequest) {
         for (let attempt = 0; attempt < 100; attempt++) {
           const filename = attempt === 0 ? name : renamedFile(name, attempt)
           try {
-            const response = await upstreamRequest<{ id?: string; size?: number }>(
-              `${targetFor(filename)}/content`,
-              {
-                method: 'PUT',
-                body: Buffer.alloc(0),
-                headers: { ...auth, 'Content-Type': 'application/octet-stream', 'If-Match': '"0"' },
-                redirect: 'manual',
-                signal: request.signal,
-              },
-            )
+            const response = await upstreamRequest<{ id?: string; size?: number }>(`${targetFor(filename)}/content`, {
+              method: 'PUT',
+              body: Buffer.alloc(0),
+              headers: { ...auth, 'Content-Type': 'application/octet-stream', 'If-Match': '"0"' },
+              redirect: 'manual',
+              signal: request.signal,
+            })
             if (response.status !== 201 || typeof response.data?.id !== 'string' || response.data?.size !== 0) {
               return errorResponse('Invalid empty file response.', 502)
             }
@@ -114,8 +121,12 @@ export async function POST(request: NextRequest) {
         signal: request.signal,
       },
     )
-    if (!validUploadUrl(data?.uploadUrl) || typeof data?.expirationDateTime !== 'string' ||
-        !Number.isFinite(Date.parse(data.expirationDateTime)) || Date.parse(data.expirationDateTime) <= Date.now()) {
+    if (
+      !validUploadUrl(data?.uploadUrl) ||
+      typeof data?.expirationDateTime !== 'string' ||
+      !Number.isFinite(Date.parse(data.expirationDateTime)) ||
+      Date.parse(data.expirationDateTime) <= Date.now()
+    ) {
       return errorResponse('Invalid upload session response.', 502)
     }
     return NextResponse.json({ uploadUrl: data.uploadUrl, expirationDateTime: data.expirationDateTime }, { headers })

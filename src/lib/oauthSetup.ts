@@ -15,7 +15,8 @@ export async function authorizeTokenWrite(deps: Dependencies): Promise<{ status:
     typeof obfuscatedRefreshToken !== 'string' ||
     !Number.isFinite(Number(accessTokenExpiry)) ||
     Number(accessTokenExpiry) < 1
-  ) return { status: 400, error: 'invalid_request' }
+  )
+    return { status: 400, error: 'invalid_request' }
 
   let accessToken: string
   try {

@@ -63,10 +63,17 @@ export async function getOdAuthTokens(forceLive = false): Promise<Tokens> {
   const readStarted = Date.now()
   const read = readTokens().then(({ tokens, tokenExpiresAt }) => {
     const expiresAt = Math.min(readStarted + 60000, tokenExpiresAt - 120000)
-    if (!forceLive && !writesInFlight && generation === readGeneration &&
-      typeof tokens.accessToken === 'string' && tokens.accessToken.length > 0 &&
-      typeof tokens.refreshToken === 'string' && tokens.refreshToken.length > 0 &&
-      Number.isFinite(tokenExpiresAt) && expiresAt > Date.now()) {
+    if (
+      !forceLive &&
+      !writesInFlight &&
+      generation === readGeneration &&
+      typeof tokens.accessToken === 'string' &&
+      tokens.accessToken.length > 0 &&
+      typeof tokens.refreshToken === 'string' &&
+      tokens.refreshToken.length > 0 &&
+      Number.isFinite(tokenExpiresAt) &&
+      expiresAt > Date.now()
+    ) {
       cached = { tokens: { ...tokens }, expiresAt, tokenExpiresAt }
     }
     return tokens
@@ -86,25 +93,38 @@ async function readTokens(): Promise<{ tokens: Tokens; tokenExpiresAt: number }>
   if (!Array.isArray(result) || result.length !== 3) throw new Error('Incomplete token read.')
   const ttl = Number(result[2])
   const tokenExpiresAt = started + ttl * 1000
-  return { tokens: {
-    accessToken: result[0],
-    refreshToken: result[1],
-    accessTokenTtl: Number.isFinite(ttl) ? Math.floor((tokenExpiresAt - Date.now()) / 1000) : -1,
-  }, tokenExpiresAt }
+  return {
+    tokens: {
+      accessToken: result[0],
+      refreshToken: result[1],
+      accessTokenTtl: Number.isFinite(ttl) ? Math.floor((tokenExpiresAt - Date.now()) / 1000) : -1,
+    },
+    tokenExpiresAt,
+  }
 }
 
 async function writeTokens(tokens: TokenWrite, lockOwner = '', expectedRefreshToken = ''): Promise<boolean> {
   if (!tokens.accessToken || !tokens.refreshToken) throw new Error('Refusing to store empty OneDrive tokens.')
-  const expiry = Number.isFinite(tokens.accessTokenExpiry) && tokens.accessTokenExpiry >= 1 && tokens.accessTokenExpiry <= 2147483647
-    ? Math.floor(tokens.accessTokenExpiry) : 3600
+  const expiry =
+    Number.isFinite(tokens.accessTokenExpiry) && tokens.accessTokenExpiry >= 1 && tokens.accessTokenExpiry <= 2147483647
+      ? Math.floor(tokens.accessTokenExpiry)
+      : 3600
   generation++
   writesInFlight++
   cached = undefined
   inFlight = undefined
   try {
     const result = await getRedisClient().eval(
-      writeScript, 3, accessTokenKey(), refreshTokenKey(), refreshLockKey(),
-      tokens.accessToken, tokens.refreshToken, expiry, lockOwner, expectedRefreshToken,
+      writeScript,
+      3,
+      accessTokenKey(),
+      refreshTokenKey(),
+      refreshLockKey(),
+      tokens.accessToken,
+      tokens.refreshToken,
+      expiry,
+      lockOwner,
+      expectedRefreshToken,
     )
     if (result !== 0 && result !== 1) throw new Error('Incomplete token write.')
     return result === 1
@@ -123,14 +143,28 @@ export async function storeOdAuthTokens(tokens: TokenWrite): Promise<void> {
   await writeTokens(tokens)
 }
 
-export async function acquireOdRefreshLock(refreshToken: string): Promise<{ owner: string; acquired: boolean; changed: boolean }> {
+export async function acquireOdRefreshLock(
+  refreshToken: string,
+): Promise<{ owner: string; acquired: boolean; changed: boolean }> {
   const owner = randomUUID()
-  const result = await getRedisClient().eval(acquireScript, 2, refreshLockKey(), refreshTokenKey(), refreshToken, owner, 60000)
+  const result = await getRedisClient().eval(
+    acquireScript,
+    2,
+    refreshLockKey(),
+    refreshTokenKey(),
+    refreshToken,
+    owner,
+    60000,
+  )
   if (result !== -1 && result !== 0 && result !== 1) throw new Error('Invalid refresh lock result.')
   return { owner, acquired: result === 1, changed: result === -1 }
 }
 
-export async function commitOdRefresh(tokens: TokenWrite, owner: string, expectedRefreshToken: string): Promise<boolean> {
+export async function commitOdRefresh(
+  tokens: TokenWrite,
+  owner: string,
+  expectedRefreshToken: string,
+): Promise<boolean> {
   if (!owner || !expectedRefreshToken) throw new Error('Invalid refresh lease.')
   return writeTokens(tokens, owner, expectedRefreshToken)
 }

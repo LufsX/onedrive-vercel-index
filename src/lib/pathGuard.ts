@@ -10,11 +10,17 @@ export function uploadDirectory(value: unknown): string | null {
 }
 
 export function validUploadName(value: unknown): value is string {
-  return typeof value === 'string' && value.length > 0 && value.length <= 255 &&
-    !value.startsWith('.') && !/[\x00-\x1f\x7f"*:<>?\\/|]/.test(value) &&
-    !/[. ]$/.test(value) && !/%[0-9a-f]{2}/i.test(value) &&
+  return (
+    typeof value === 'string' &&
+    value.length > 0 &&
+    value.length <= 255 &&
+    !value.startsWith('.') &&
+    !/[\x00-\x1f\x7f"*:<>?\\/|]/.test(value) &&
+    !/[. ]$/.test(value) &&
+    !/%[0-9a-f]{2}/i.test(value) &&
     !['desktop.ini', 'thumbs.db', '$recycle.bin', 'system volume information'].includes(value.toLowerCase()) &&
     !isPasswordFile(value)
+  )
 }
 
 export function matchesUploadDirectory(item: unknown, baseDirectory: string, relativePath: string): boolean {
@@ -31,9 +37,11 @@ export function validUploadUrl(value: unknown): value is string {
   try {
     const url = new URL(value)
     const host = url.hostname.toLowerCase()
-    const trusted = host === 'my.microsoftpersonalcontent.com' || ['1drv.com', 'onedrive.com', 'sharepoint.com', 'sharepoint.cn'].some(
-      domain => host.endsWith('.' + domain) && host.length > domain.length + 1,
-    )
+    const trusted =
+      host === 'my.microsoftpersonalcontent.com' ||
+      ['1drv.com', 'onedrive.com', 'sharepoint.com', 'sharepoint.cn'].some(
+        domain => host.endsWith('.' + domain) && host.length > domain.length + 1,
+      )
     return url.protocol === 'https:' && trusted && !url.username && !url.password && !url.port && !url.hash
   } catch {
     return false

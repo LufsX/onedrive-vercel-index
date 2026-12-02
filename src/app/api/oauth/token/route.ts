@@ -4,7 +4,13 @@ import siteConfig from '../../../../../config/site.config'
 import { getOAuthClientSecret } from '../../../../lib/oauthServerConfig'
 import { authorizeTokenWrite } from '../../../../lib/oauthSetup'
 import { isReadOnlyOAuthScope, readOnlyOAuthScope } from '../../../../lib/oauthScopes'
-import { adminError, checkAdminRateLimit, readAdminBody, requireAdmin, validateWriteRequest } from '../../../../lib/adminAuth'
+import {
+  adminError,
+  checkAdminRateLimit,
+  readAdminBody,
+  requireAdmin,
+  validateWriteRequest,
+} from '../../../../lib/adminAuth'
 import { storeTokensFromRequestBody } from '../../../../lib/odApi'
 
 const headers = { 'Cache-Control': 'no-store' }
@@ -24,8 +30,14 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await readAdminBody(request)
-  if (!body || typeof body !== 'object' || Array.isArray(body) ||
-      typeof body.code !== 'string' || !body.code.trim() || body.code.length > 16384) {
+  if (
+    !body ||
+    typeof body !== 'object' ||
+    Array.isArray(body) ||
+    typeof body.code !== 'string' ||
+    !body.code.trim() ||
+    body.code.length > 16384
+  ) {
     return adminError('invalid_request', 400)
   }
   const params = new URLSearchParams({
@@ -42,13 +54,24 @@ export async function POST(request: NextRequest) {
     const response = await fetch(apiConfig.authApi, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-      body: params, cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
+      body: params,
+      cache: 'no-store',
+      redirect: 'error',
+      signal: AbortSignal.timeout(15000),
     })
     const data = await response.json().catch(() => null)
-    if (!response.ok) return adminError(data?.error === 'invalid_grant' ? 'invalid_grant' : 'token_exchange_failed', 502)
-    if (!data || typeof data.access_token !== 'string' || !data.access_token ||
-        typeof data.refresh_token !== 'string' || !data.refresh_token ||
-        typeof data.expires_in !== 'number' || !Number.isFinite(data.expires_in) || data.expires_in <= 0) {
+    if (!response.ok)
+      return adminError(data?.error === 'invalid_grant' ? 'invalid_grant' : 'token_exchange_failed', 502)
+    if (
+      !data ||
+      typeof data.access_token !== 'string' ||
+      !data.access_token ||
+      typeof data.refresh_token !== 'string' ||
+      !data.refresh_token ||
+      typeof data.expires_in !== 'number' ||
+      !Number.isFinite(data.expires_in) ||
+      data.expires_in <= 0
+    ) {
       return adminError('invalid_token_response', 502)
     }
     if (!adminConfigured && !isReadOnlyOAuthScope(data.scope)) return adminError('invalid_token_response', 502)
@@ -64,7 +87,9 @@ export async function POST(request: NextRequest) {
       getIdentity: async accessToken => {
         const identity = await fetch(apiConfig.driveApi.replace('/drive', ''), {
           headers: { Authorization: `Bearer ${accessToken}` },
-          cache: 'no-store', redirect: 'error', signal: AbortSignal.timeout(15000),
+          cache: 'no-store',
+          redirect: 'error',
+          signal: AbortSignal.timeout(15000),
         })
         if (!identity.ok) throw new Error('Identity request failed')
         const profile = await identity.json()
@@ -73,7 +98,11 @@ export async function POST(request: NextRequest) {
       // The existing store expects the legacy obfuscated representation.
       store: async tokens => {
         const { obfuscateToken } = await import('../../../../utils/oAuthHandler')
-        const pair = tokens as { obfuscatedAccessToken: string; obfuscatedRefreshToken: string; accessTokenExpiry: number }
+        const pair = tokens as {
+          obfuscatedAccessToken: string
+          obfuscatedRefreshToken: string
+          accessTokenExpiry: number
+        }
         return storeTokensFromRequestBody({
           obfuscatedAccessToken: obfuscateToken(pair.obfuscatedAccessToken),
           obfuscatedRefreshToken: obfuscateToken(pair.obfuscatedRefreshToken),

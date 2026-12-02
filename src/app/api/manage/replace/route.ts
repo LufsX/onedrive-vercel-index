@@ -67,10 +67,14 @@ function writeError(error: unknown): MutationError {
 export async function PUT(request: NextRequest) {
   try {
     let denied: Response | null
-    try { denied = await authorize(request) } catch { throw new MutationError('auth_unavailable', 503) }
+    try {
+      denied = await authorize(request)
+    } catch {
+      throw new MutationError('auth_unavailable', 503)
+    }
     if (denied) {
-      const code = denied.status === 401 ? 'unauthorized' :
-        denied.status >= 500 ? 'auth_unavailable' : 'invalid_request'
+      const code =
+        denied.status === 401 ? 'unauthorized' : denied.status >= 500 ? 'auth_unavailable' : 'invalid_request'
       throw new MutationError(code, denied.status)
     }
     try {
@@ -84,11 +88,16 @@ export async function PUT(request: NextRequest) {
     const path = params.get('path')
     const id = params.get('id')
     const eTag = request.headers.get('if-match')
-    if (params.getAll('path').length !== 1 || params.getAll('id').length !== 1 ||
-        path === null || id === null || !validETag(eTag) ||
-        request.headers.get('content-type')?.trim().toLowerCase() !== 'application/octet-stream' ||
-        (request.headers.get('content-encoding') !== null &&
-          request.headers.get('content-encoding')?.trim().toLowerCase() !== 'identity')) {
+    if (
+      params.getAll('path').length !== 1 ||
+      params.getAll('id').length !== 1 ||
+      path === null ||
+      id === null ||
+      !validETag(eTag) ||
+      request.headers.get('content-type')?.trim().toLowerCase() !== 'application/octet-stream' ||
+      (request.headers.get('content-encoding') !== null &&
+        request.headers.get('content-encoding')?.trim().toLowerCase() !== 'identity')
+    ) {
       throw new MutationError('invalid_request', 400)
     }
     const size = declaredSize(request.headers.get('x-file-size'))
@@ -96,7 +105,11 @@ export async function PUT(request: NextRequest) {
     if (length !== null && declaredSize(length) !== size) throw new MutationError('invalid_request', 400)
 
     let accessToken: string | null
-    try { accessToken = await getAccessToken() } catch { throw new MutationError('upstream_unavailable', 503) }
+    try {
+      accessToken = await getAccessToken()
+    } catch {
+      throw new MutationError('upstream_unavailable', 503)
+    }
     if (!accessToken) throw new MutationError('upstream_unavailable', 503)
     // The resolver owns path, ID, share boundary and protected-item checks.
     const before = await resolveManagedItem(accessToken, path, id, request.signal)
@@ -106,8 +119,13 @@ export async function PUT(request: NextRequest) {
 
     const body = await readBytes(request, size)
     const fresh = await resolveManagedItem(accessToken, path, id, request.signal)
-    if (fresh.kind !== 'file' || fresh.id !== before.id || fresh.name !== before.name ||
-        !samePath(fresh.path, before.path)) throw new MutationError('item_changed', 409)
+    if (
+      fresh.kind !== 'file' ||
+      fresh.id !== before.id ||
+      fresh.name !== before.name ||
+      !samePath(fresh.path, before.path)
+    )
+      throw new MutationError('item_changed', 409)
     if (fresh.eTag !== eTag) throw new MutationError('item_changed', 412)
 
     try {
@@ -117,23 +135,36 @@ export async function PUT(request: NextRequest) {
           method: 'PUT',
           body,
           headers: {
-            Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/octet-stream',
-            'If-Match': eTag, 'Content-Length': String(body.byteLength),
+            Authorization: `Bearer ${accessToken}`,
+            'Content-Type': 'application/octet-stream',
+            'If-Match': eTag,
+            'Content-Length': String(body.byteLength),
           },
           redirect: 'manual',
           signal: request.signal,
         },
       )
       const data: unknown = response.data
-      if (response.status !== 200 || !record(data) || data.id !== fresh.id ||
-          data.name !== fresh.name || data.size !== size || !validETag(data.eTag) ||
-          !record(data.file) || data.folder !== undefined || data.remoteItem !== undefined ||
-          data.root !== undefined) {
+      if (
+        response.status !== 200 ||
+        !record(data) ||
+        data.id !== fresh.id ||
+        data.name !== fresh.name ||
+        data.size !== size ||
+        !validETag(data.eTag) ||
+        !record(data.file) ||
+        data.folder !== undefined ||
+        data.remoteItem !== undefined ||
+        data.root !== undefined
+      ) {
         throw new MutationError('write_uncertain', 502)
       }
-      return NextResponse.json({
-        item: { id: fresh.id, name: fresh.name, path: fresh.path, eTag: data.eTag, size, kind: 'file' },
-      }, { headers })
+      return NextResponse.json(
+        {
+          item: { id: fresh.id, name: fresh.name, path: fresh.path, eTag: data.eTag, size, kind: 'file' },
+        },
+        { headers },
+      )
     } catch (error) {
       throw writeError(error)
     } finally {

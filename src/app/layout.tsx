@@ -74,7 +74,12 @@ function formatFontFamilyList(value: unknown): string {
   return value
     .replace(/[\r\n\0]/g, '')
     .split(',')
-    .map(part => part.trim().replace(/^['"]+|['"]+$/g, '').trim())
+    .map(part =>
+      part
+        .trim()
+        .replace(/^['"]+|['"]+$/g, '')
+        .trim(),
+    )
     .filter(Boolean)
     .map(name => (GENERIC_FONT_FAMILIES.has(name.toLowerCase()) ? name : `'${name.replace(/[\\']/g, '\\$&')}'`))
     .join(', ')
@@ -89,8 +94,7 @@ function getCustomFontStyle(config: {
   const rawSans = typeof config.googleFontSans === 'string' ? config.googleFontSans.trim() : ''
   const rawMono = typeof config.googleFontMono === 'string' ? config.googleFontMono.trim() : ''
   const customSans = rawSans && (hasExternalLinks || rawSans !== 'Inter') ? formatFontFamilyList(rawSans) : ''
-  const customMono =
-    rawMono && (hasExternalLinks || rawMono !== 'JetBrains Mono') ? formatFontFamilyList(rawMono) : ''
+  const customMono = rawMono && (hasExternalLinks || rawMono !== 'JetBrains Mono') ? formatFontFamilyList(rawMono) : ''
 
   if (!customSans && !customMono) return undefined
   return {

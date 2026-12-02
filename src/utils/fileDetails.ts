@@ -1,6 +1,5 @@
 import dayjs from 'dayjs'
 
-
 /**
  * Convert raw bits file/folder size into a human readable string
  *

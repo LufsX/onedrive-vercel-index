@@ -1,5 +1,11 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { adminError, adminUnavailable, isAdmin, isAdminConfigurationValid, isAdminInitialized } from '../../../../lib/adminAuth'
+import {
+  adminError,
+  adminUnavailable,
+  isAdmin,
+  isAdminConfigurationValid,
+  isAdminInitialized,
+} from '../../../../lib/adminAuth'
 
 export async function GET(request: NextRequest) {
   try {

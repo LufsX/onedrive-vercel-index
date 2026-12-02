@@ -36,12 +36,20 @@ function delay(ms: number, signal: AbortSignal) {
 
 function offsetFromResponse(data: unknown, size: number): number {
   const ranges = (data as { nextExpectedRanges?: unknown })?.nextExpectedRanges
-  if (!Array.isArray(ranges) || ranges.length !== 1 || typeof ranges[0] !== 'string') throw new Error('Invalid upload status')
+  if (!Array.isArray(ranges) || ranges.length !== 1 || typeof ranges[0] !== 'string')
+    throw new Error('Invalid upload status')
   const match = /^(\d+)-(\d*)$/.exec(ranges[0])
   const offset = match ? Number(match[1]) : NaN
   const end = match?.[2] ? Number(match[2]) : size - 1
-  if (!Number.isSafeInteger(offset) || offset < 0 || offset >= size ||
-      !Number.isSafeInteger(end) || end < offset || end >= size) throw new Error('Invalid upload offset')
+  if (
+    !Number.isSafeInteger(offset) ||
+    offset < 0 ||
+    offset >= size ||
+    !Number.isSafeInteger(end) ||
+    end < offset ||
+    end >= size
+  )
+    throw new Error('Invalid upload offset')
   return offset
 }
 
@@ -61,52 +69,93 @@ export class UploadCompletionError extends Error {
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 const validId = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= 1024 &&
-  value !== '.' && value !== '..' && !/[\x00-\x20\x7f]/.test(value)
+  typeof value === 'string' &&
+  value.length > 0 &&
+  value.length <= 1024 &&
+  value !== '.' &&
+  value !== '..' &&
+  !/[\x00-\x20\x7f]/.test(value)
 const validETag = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 1024 && /^"[\x21\x23-\x7e]+"$/.test(value)
 const childPath = (path: string, name: string) => (path === '/' ? '' : path) + '/' + name
 const validName = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= 255 &&
-  value !== '.' && value !== '..' && !/[\x00-\x1f\x7f"*:<>?\\/|]/.test(value) &&
-  !/[. ]$/.test(value) && value.toLowerCase() !== '.password'
+  typeof value === 'string' &&
+  value.length > 0 &&
+  value.length <= 255 &&
+  value !== '.' &&
+  value !== '..' &&
+  !/[\x00-\x1f\x7f"*:<>?\\/|]/.test(value) &&
+  !/[. ]$/.test(value) &&
+  value.toLowerCase() !== '.password'
 
 function managedItem(value: unknown, path: string, name: string): value is ManagedItem {
-  return record(value) && validId(value.id) && validName(value.name) &&
-    value.name.toLowerCase() === name.toLowerCase() && typeof value.path === 'string' &&
+  return (
+    record(value) &&
+    validId(value.id) &&
+    validName(value.name) &&
+    value.name.toLowerCase() === name.toLowerCase() &&
+    typeof value.path === 'string' &&
     value.path.toLowerCase() === childPath(path, name).toLowerCase() &&
-    value.kind === 'file' && validETag(value.eTag) &&
-    typeof value.size === 'number' && Number.isSafeInteger(value.size) && value.size >= 0
+    value.kind === 'file' &&
+    validETag(value.eTag) &&
+    typeof value.size === 'number' &&
+    Number.isSafeInteger(value.size) &&
+    value.size >= 0
+  )
 }
 
 function sessionUrl(data: unknown): string {
-  if (!record(data) || typeof data.uploadUrl !== 'string' || data.uploadUrl.length > 8192 ||
-      typeof data.expirationDateTime !== 'string' || !Number.isFinite(Date.parse(data.expirationDateTime)) ||
-      Date.parse(data.expirationDateTime) <= Date.now()) throw new Error('Invalid upload session')
+  if (
+    !record(data) ||
+    typeof data.uploadUrl !== 'string' ||
+    data.uploadUrl.length > 8192 ||
+    typeof data.expirationDateTime !== 'string' ||
+    !Number.isFinite(Date.parse(data.expirationDateTime)) ||
+    Date.parse(data.expirationDateTime) <= Date.now()
+  )
+    throw new Error('Invalid upload session')
   try {
     const url = new URL(data.uploadUrl)
     const host = url.hostname.toLowerCase()
-    const trusted = host === 'my.microsoftpersonalcontent.com' ||
+    const trusted =
+      host === 'my.microsoftpersonalcontent.com' ||
       ['1drv.com', 'onedrive.com', 'sharepoint.com', 'sharepoint.cn'].some(domain => host.endsWith('.' + domain))
     if (url.protocol !== 'https:' || !trusted || url.username || url.password || url.port || url.hash) throw new Error()
     return url.href
-  } catch { throw new Error('Invalid upload session') }
+  } catch {
+    throw new Error('Invalid upload session')
+  }
 }
 
 export async function completeUpload(
-  path: string, name: string, signal: AbortSignal, completion?: UploadCompletion,
+  path: string,
+  name: string,
+  signal: AbortSignal,
+  completion?: UploadCompletion,
 ): Promise<UploadResult> {
   try {
-    if (completion && (!/^[a-f0-9]{64}$/.test(completion.jobId) ||
-        (completion.uploadedItemId !== undefined && !validId(completion.uploadedItemId)))) {
+    if (
+      completion &&
+      (!/^[a-f0-9]{64}$/.test(completion.jobId) ||
+        (completion.uploadedItemId !== undefined && !validId(completion.uploadedItemId)))
+    ) {
       throw new Error('Invalid upload completion')
     }
     const response = await fetch(completion ? '/api/upload/replace/commit' : '/api/upload/complete', {
-      method: 'POST', headers: writeHeaders,
-      body: JSON.stringify(completion
-        ? { jobId: completion.jobId, ...(completion.uploadedItemId === undefined ? {} : { uploadedItemId: completion.uploadedItemId }) }
-        : { path, name }),
-      signal, credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+      method: 'POST',
+      headers: writeHeaders,
+      body: JSON.stringify(
+        completion
+          ? {
+              jobId: completion.jobId,
+              ...(completion.uploadedItemId === undefined ? {} : { uploadedItemId: completion.uploadedItemId }),
+            }
+          : { path, name },
+      ),
+      signal,
+      credentials: 'same-origin',
+      redirect: 'error',
+      cache: 'no-store',
     })
     if (!response.ok) throw new Error('Unable to finish upload')
     const data: unknown = await response.json()
@@ -114,9 +163,15 @@ export async function completeUpload(
       if (response.status !== 200 || !record(data) || data.ok !== true) throw new Error('Invalid upload completion')
       return
     }
-    if (response.status !== 200 || !record(data) || data.ok !== true || !validName(data.backupName) ||
-        data.backupName.toLowerCase() === name.toLowerCase() || !managedItem(data.item, path, name) ||
-        (completion.uploadedItemId !== undefined && data.item.id !== completion.uploadedItemId)) {
+    if (
+      response.status !== 200 ||
+      !record(data) ||
+      data.ok !== true ||
+      !validName(data.backupName) ||
+      data.backupName.toLowerCase() === name.toLowerCase() ||
+      !managedItem(data.item, path, name) ||
+      (completion.uploadedItemId !== undefined && data.item.id !== completion.uploadedItemId)
+    ) {
       throw new Error('Invalid upload completion')
     }
     return { backupName: data.backupName, item: data.item }
@@ -134,13 +189,23 @@ async function uploadStatus(url: string, size: number, signal: AbortSignal) {
 export async function uploadToOnedrive({ file, path, signal, onProgress }: UploadOptions): Promise<UploadResult> {
   aborted(signal)
   const prepared = await fetch('/api/upload/prepare', {
-    method: 'POST', headers: writeHeaders, body: JSON.stringify({ path, name: file.name, size: file.size }),
-    signal, credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+    method: 'POST',
+    headers: writeHeaders,
+    body: JSON.stringify({ path, name: file.name, size: file.size }),
+    signal,
+    credentials: 'same-origin',
+    redirect: 'error',
+    cache: 'no-store',
   })
   let data: unknown
-  try { data = await prepared.json() } catch { throw new Error('Invalid upload preparation') }
+  try {
+    data = await prepared.json()
+  } catch {
+    throw new Error('Invalid upload preparation')
+  }
   if (!prepared.ok) {
-    if (record(data) && data.error === 'write_uncertain') throw new UploadUncertainError('Upload preparation status unknown')
+    if (record(data) && data.error === 'write_uncertain')
+      throw new UploadUncertainError('Upload preparation status unknown')
     throw new Error('Unable to prepare upload')
   }
   if (prepared.status !== 200 || !record(data)) throw new Error('Invalid upload preparation')
@@ -168,9 +233,13 @@ export async function uploadToOnedrive({ file, path, signal, onProgress }: Uploa
     let session: Response
     try {
       session = await fetch('/api/upload/session', {
-        method: 'POST', headers: writeHeaders,
+        method: 'POST',
+        headers: writeHeaders,
         body: JSON.stringify({ path, name: file.name, size: file.size, conflictBehavior: 'fail' }),
-        signal, credentials: 'same-origin', redirect: 'error', cache: 'no-store',
+        signal,
+        credentials: 'same-origin',
+        redirect: 'error',
+        cache: 'no-store',
       })
     } catch (error) {
       if (file.size === 0) throw new UploadUncertainError('Empty upload status unknown', { cause: error })
@@ -180,7 +249,9 @@ export async function uploadToOnedrive({ file, path, signal, onProgress }: Uploa
       if (file.size === 0 && session.status >= 500) throw new UploadUncertainError('Empty upload status unknown')
       throw new Error('Unable to create upload session')
     }
-    try { data = await session.json() } catch (error) {
+    try {
+      data = await session.json()
+    } catch (error) {
       if (file.size === 0) throw new UploadUncertainError('Empty upload status unknown', { cause: error })
       throw new Error('Invalid upload session', { cause: error })
     }
@@ -212,8 +283,11 @@ export async function uploadToOnedrive({ file, path, signal, onProgress }: Uploa
 }
 
 async function uploadChunks(
-  uploadUrl: string, file: File, signal: AbortSignal,
-  onProgress: (uploaded: number, total: number) => void, replacement: boolean,
+  uploadUrl: string,
+  file: File,
+  signal: AbortSignal,
+  onProgress: (uploaded: number, total: number) => void,
+  replacement: boolean,
 ): Promise<string> {
   let offset = 0
   let attempts = 0
@@ -225,8 +299,15 @@ async function uploadChunks(
     try {
       response = await fetch(uploadUrl, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/octet-stream', 'Content-Range': `bytes ${offset}-${end - 1}/${file.size}` },
-        body: file.slice(offset, end), signal, credentials: 'omit', redirect: 'error', referrerPolicy: 'no-referrer',
+        headers: {
+          'Content-Type': 'application/octet-stream',
+          'Content-Range': `bytes ${offset}-${end - 1}/${file.size}`,
+        },
+        body: file.slice(offset, end),
+        signal,
+        credentials: 'omit',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
       })
     } catch (error) {
       if ((replacement || signal.aborted) && end === file.size) {

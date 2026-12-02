@@ -7,8 +7,12 @@ import { matchProtectedPath } from '../utils/protectedPath'
 import { revealObfuscatedToken } from '../utils/oAuthHandler'
 import { compareHashedToken } from '../utils/protectedRouteHandler'
 import {
-  acquireOdRefreshLock, commitOdRefresh, getOdAuthTokens, releaseOdRefreshLock,
-  storeOdAuthTokens, tokenStoreGeneration,
+  acquireOdRefreshLock,
+  commitOdRefresh,
+  getOdAuthTokens,
+  releaseOdRefreshLock,
+  storeOdAuthTokens,
+  tokenStoreGeneration,
 } from '../utils/odAuthTokenStore'
 import { isPasswordFile } from './itemPath'
 import { getOAuthClientSecret } from './oauthServerConfig'
@@ -37,9 +41,13 @@ async function refreshAccessToken(initial: Awaited<ReturnType<typeof getOdAuthTo
   let firstRead: typeof initial | undefined = initial
   try {
     while (Date.now() < deadline) {
-      const current = firstRead ?? await getOdAuthTokens(true)
+      const current = firstRead ?? (await getOdAuthTokens(true))
       firstRead = undefined
-      if (typeof current.accessToken === 'string' && current.accessToken && current.accessTokenTtl > ACCESS_TOKEN_MIN_TTL_SECONDS) {
+      if (
+        typeof current.accessToken === 'string' &&
+        current.accessToken &&
+        current.accessTokenTtl > ACCESS_TOKEN_MIN_TTL_SECONDS
+      ) {
         return current.accessToken
       }
       if (typeof current.refreshToken !== 'string' || !current.refreshToken) return ''
@@ -55,7 +63,13 @@ async function refreshAccessToken(initial: Awaited<ReturnType<typeof getOdAuthTo
       try {
         // A different process may have refreshed between the read and lease acquisition.
         const latest = await getOdAuthTokens(true)
-        if (latest.refreshToken !== refreshToken || (typeof latest.accessToken === 'string' && latest.accessToken && latest.accessTokenTtl > ACCESS_TOKEN_MIN_TTL_SECONDS)) continue
+        if (
+          latest.refreshToken !== refreshToken ||
+          (typeof latest.accessToken === 'string' &&
+            latest.accessToken &&
+            latest.accessTokenTtl > ACCESS_TOKEN_MIN_TTL_SECONDS)
+        )
+          continue
         const body = new URLSearchParams({
           client_id: apiConfig.clientId,
           redirect_uri: apiConfig.redirectUri,
@@ -73,11 +87,15 @@ async function refreshAccessToken(initial: Awaited<ReturnType<typeof getOdAuthTo
         })
         if (typeof resp.data?.access_token !== 'string' || typeof resp.data?.refresh_token !== 'string') return ''
         if (readOnly && !isReadOnlyOAuthScope(resp.data.scope)) return ''
-        const committed = await commitOdRefresh({
-          accessToken: resp.data.access_token,
-          accessTokenExpiry: parseInt(resp.data.expires_in),
-          refreshToken: resp.data.refresh_token,
-        }, lease.owner, refreshToken)
+        const committed = await commitOdRefresh(
+          {
+            accessToken: resp.data.access_token,
+            accessTokenExpiry: parseInt(resp.data.expires_in),
+            refreshToken: resp.data.refresh_token,
+          },
+          lease.owner,
+          refreshToken,
+        )
         if (committed) {
           released = true
           return resp.data.access_token
@@ -85,7 +103,9 @@ async function refreshAccessToken(initial: Awaited<ReturnType<typeof getOdAuthTo
         // Reauthorization or lease expiry won the race; read the authoritative pair.
       } finally {
         if (!released) {
-          await releaseOdRefreshLock(lease.owner).catch(error => console.error('Failed to release refresh lock:', error?.message))
+          await releaseOdRefreshLock(lease.owner).catch(error =>
+            console.error('Failed to release refresh lock:', error?.message),
+          )
         }
       }
     }
@@ -94,7 +114,11 @@ async function refreshAccessToken(initial: Awaited<ReturnType<typeof getOdAuthTo
     // A concurrent setup or an ambiguously acknowledged commit may have succeeded.
     try {
       const latest = await getOdAuthTokens(true)
-      if (typeof latest.accessToken === 'string' && latest.accessToken && latest.accessTokenTtl > ACCESS_TOKEN_MIN_TTL_SECONDS) {
+      if (
+        typeof latest.accessToken === 'string' &&
+        latest.accessToken &&
+        latest.accessTokenTtl > ACCESS_TOKEN_MIN_TTL_SECONDS
+      ) {
         return latest.accessToken
       }
     } catch {

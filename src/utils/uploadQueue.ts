@@ -51,7 +51,7 @@ export function createUploadQueue(path: string, dependencies: Dependencies) {
   }
 
   function patch(id: string, changes: Partial<UploadQueueItem>) {
-    publish({ ...snapshot, items: snapshot.items.map(item => item.id === id ? { ...item, ...changes } : item) })
+    publish({ ...snapshot, items: snapshot.items.map(item => (item.id === id ? { ...item, ...changes } : item)) })
   }
 
   function owns(run: Run) {
@@ -78,7 +78,10 @@ export function createUploadQueue(path: string, dependencies: Dependencies) {
         let completion = item.completion
         try {
           if (run.controller.signal.aborted) throw new DOMException('Aborted', 'AbortError')
-          const decodedPath = path.split('/').map(segment => decodeURIComponent(segment)).join('/')
+          const decodedPath = path
+            .split('/')
+            .map(segment => decodeURIComponent(segment))
+            .join('/')
           if (finalizeOnly.has(item.id)) {
             result = await complete(decodedPath, item.file.name, run.controller.signal, completion)
             if (completion && result?.item?.size !== item.file.size) {
@@ -101,19 +104,21 @@ export function createUploadQueue(path: string, dependencies: Dependencies) {
           if (error instanceof UploadCompletionError) {
             state = 'completionFailed'
             completion = error.completion ?? completion
-          }
-          else if (error instanceof UploadUncertainError) state = 'uncertain'
+          } else if (error instanceof UploadUncertainError) state = 'uncertain'
           else if (run.controller.signal.aborted) state = 'cancelled'
           else state = 'failed'
         }
         if (!owns(run)) return
         if (state === 'done') finalizeOnly.delete(item.id)
         else if (state === 'completionFailed') finalizeOnly.add(item.id)
-        patch(item.id, state === 'done'
-          ? { state, uploaded: item.file.size, completion: undefined, backupName: result?.backupName }
-          : state === 'completionFailed'
-            ? { state, uploaded: item.file.size, completion }
-            : { state })
+        patch(
+          item.id,
+          state === 'done'
+            ? { state, uploaded: item.file.size, completion: undefined, backupName: result?.backupName }
+            : state === 'completionFailed'
+              ? { state, uploaded: item.file.size, completion }
+              : { state },
+        )
         if (!owns(run)) return
         if (state !== 'failed') {
           try {
@@ -159,7 +164,7 @@ export function createUploadQueue(path: string, dependencies: Dependencies) {
     // Mark waiting items before aborting: abort handlers may synchronously notify consumers.
     publish({
       ...snapshot,
-      items: snapshot.items.map(item => item.state === 'queued' ? { ...item, state: 'cancelled' } : item),
+      items: snapshot.items.map(item => (item.state === 'queued' ? { ...item, state: 'cancelled' } : item)),
     })
     currentRun?.controller.abort()
   }
@@ -168,13 +173,15 @@ export function createUploadQueue(path: string, dependencies: Dependencies) {
     getSnapshot: () => snapshot,
     subscribe(listener: () => void) {
       listeners.add(listener)
-      return () => { listeners.delete(listener) }
+      return () => {
+        listeners.delete(listener)
+      }
     },
     addFiles(files: readonly File[]) {
       if (disposed) return
-      const identities = new Set(snapshot.items.map(item => JSON.stringify([
-        item.file.name, item.file.size, item.file.lastModified,
-      ])))
+      const identities = new Set(
+        snapshot.items.map(item => JSON.stringify([item.file.name, item.file.size, item.file.lastModified])),
+      )
       const added: UploadQueueItem[] = []
       for (const file of files) {
         const identity = JSON.stringify([file.name, file.size, file.lastModified])
@@ -220,9 +227,9 @@ export function createUploadQueue(path: string, dependencies: Dependencies) {
       snapshot = {
         ...snapshot,
         running: false,
-        items: snapshot.items.map(item => item.state === 'queued' || item.state === 'uploading'
-          ? { ...item, state: 'cancelled' }
-          : item),
+        items: snapshot.items.map(item =>
+          item.state === 'queued' || item.state === 'uploading' ? { ...item, state: 'cancelled' } : item,
+        ),
       }
       run?.controller.abort()
       if (run) release(run)

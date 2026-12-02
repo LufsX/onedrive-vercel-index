@@ -4,7 +4,15 @@ import { createContext, useContext, useMemo, type ReactNode } from 'react'
 
 export type ClientSiteConfig = Pick<
   typeof import('../../config/site.config'),
-  'userPrincipalName' | 'icon' | 'title' | 'baseDirectory' | 'footer' | 'protectedRoutes' | 'email' | 'links' | 'datetimeFormat'
+  | 'userPrincipalName'
+  | 'icon'
+  | 'title'
+  | 'baseDirectory'
+  | 'footer'
+  | 'protectedRoutes'
+  | 'email'
+  | 'links'
+  | 'datetimeFormat'
 > & { kvPrefix?: never }
 
 export type ClientApiConfig = Pick<
@@ -23,11 +31,7 @@ export function useClientConfig(): ClientConfig {
 }
 
 /** Pass only client-safe configuration across the server/client boundary. */
-export function ConfigProvider({
-  siteConfig,
-  apiConfig,
-  children,
-}: ClientConfig & { children: ReactNode }) {
+export function ConfigProvider({ siteConfig, apiConfig, children }: ClientConfig & { children: ReactNode }) {
   const value = useMemo(
     () => ({
       siteConfig: {

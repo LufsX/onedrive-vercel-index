@@ -577,9 +577,7 @@ const FileListing: FC<{ query?: ParsedUrlQuery }> = ({ query }) => {
   )
   const expectedTarget = navigationTargets.get(path) ?? (looksLikeFilePath(path) ? 'file' : 'folder')
   const isFolder =
-    folderStatus.path === path && folderStatus.isFolder !== null
-      ? folderStatus.isFolder
-      : expectedTarget === 'folder'
+    folderStatus.path === path && folderStatus.isFolder !== null ? folderStatus.isFolder : expectedTarget === 'folder'
 
   return (
     <FileManagerProvider key={path} path={path} onRefresh={removedId => refreshFolder.current(removedId)}>

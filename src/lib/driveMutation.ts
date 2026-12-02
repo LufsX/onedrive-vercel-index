@@ -10,7 +10,10 @@ import { isPasswordFile } from './itemPath'
 import { validUploadName } from './pathGuard'
 
 export class MutationError extends Error {
-  constructor(public code: string, public status: number) {
+  constructor(
+    public code: string,
+    public status: number,
+  ) {
     super(code)
     this.name = 'MutationError'
   }
@@ -42,18 +45,37 @@ const samePath = (a: string, b: string) => a.toLowerCase() === b.toLowerCase()
 const record = (value: unknown): value is Record<string, unknown> =>
   !!value && typeof value === 'object' && !Array.isArray(value)
 const validId = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= 1024 && value.isWellFormed() &&
-  value !== '.' && value !== '..' && !/[\x00-\x20\x7f]/.test(value)
+  typeof value === 'string' &&
+  value.length > 0 &&
+  value.length <= 1024 &&
+  value.isWellFormed() &&
+  value !== '.' &&
+  value !== '..' &&
+  !/[\x00-\x20\x7f]/.test(value)
 const existingName = (value: unknown): value is string =>
-  typeof value === 'string' && value.length > 0 && value.length <= 255 && value.isWellFormed() &&
-  value !== '.' && value !== '..' && !/[\x00-\x1f\x7f"*:<>?\\/|]/.test(value) && !/[. ]$/.test(value)
+  typeof value === 'string' &&
+  value.length > 0 &&
+  value.length <= 255 &&
+  value.isWellFormed() &&
+  value !== '.' &&
+  value !== '..' &&
+  !/[\x00-\x1f\x7f"*:<>?\\/|]/.test(value) &&
+  !/[. ]$/.test(value)
 
 // The input is already decoded. In particular, never normalize away traversal
 // or decode a percent sequence in a literal existing name.
 export function validateManagedPath(value: unknown): asserts value is string {
-  if (typeof value !== 'string' || !value.startsWith('/') || value.length > 4096 ||
-      (value !== '/' && (value.slice(1).split('/').length > 64 ||
-        value.slice(1).split('/').some(part => !existingName(part))))) {
+  if (
+    typeof value !== 'string' ||
+    !value.startsWith('/') ||
+    value.length > 4096 ||
+    (value !== '/' &&
+      (value.slice(1).split('/').length > 64 ||
+        value
+          .slice(1)
+          .split('/')
+          .some(part => !existingName(part))))
+  ) {
     throw new MutationError('invalid_request', 400)
   }
   if (isPasswordFile(value)) throw new MutationError('protected_item', 403)
@@ -66,8 +88,10 @@ export function validManagedETag(value: unknown): value is string {
 
 function baseDirectory(): string {
   const configured = siteConfig.baseDirectory
-  const base = typeof configured === 'string' && configured !== '/' && configured.endsWith('/')
-    ? configured.slice(0, -1) : configured
+  const base =
+    typeof configured === 'string' && configured !== '/' && configured.endsWith('/')
+      ? configured.slice(0, -1)
+      : configured
   try {
     validateManagedPath(base)
   } catch {
@@ -91,8 +115,12 @@ function kind(data: Metadata): ManagedItem['kind'] {
 }
 
 function metadata(value: unknown): Metadata {
-  if (!record(value) || !validId(value.id) || !existingName(value.name) ||
-      (value.parentReference !== undefined && !record(value.parentReference))) {
+  if (
+    !record(value) ||
+    !validId(value.id) ||
+    !existingName(value.name) ||
+    (value.parentReference !== undefined && !record(value.parentReference))
+  ) {
     throw new MutationError('upstream_unavailable', 502)
   }
   const data = value as Metadata
@@ -146,9 +174,22 @@ function parentPath(data: Metadata): { path: string; driveId?: string } {
   if (!match) throw new MutationError('upstream_unavailable', 502)
   let decoded: string
   try {
-    decoded = match[2] ? '/' + match[2].slice(1).split('/').map(part => decodeURIComponent(part)).join('/') : '/'
+    decoded = match[2]
+      ? '/' +
+        match[2]
+          .slice(1)
+          .split('/')
+          .map(part => decodeURIComponent(part))
+          .join('/')
+      : '/'
     // Validate each decoded segment separately, before joining, to reject %2F.
-    if (match[2]?.slice(1).split('/').some(part => !existingName(decodeURIComponent(part)))) throw new Error()
+    if (
+      match[2]
+        ?.slice(1)
+        .split('/')
+        .some(part => !existingName(decodeURIComponent(part)))
+    )
+      throw new Error()
     validateManagedPath(decoded)
   } catch (error) {
     if (error instanceof MutationError && error.code === 'protected_item') throw error
@@ -169,8 +210,8 @@ function bindDrive(current: string | undefined, data: Metadata, pathDrive?: stri
 }
 
 function checkChild(data: Metadata, parent: Directory, expected: string): string | undefined {
-  if (data.root !== undefined || data.id === parent.data.id ||
-      data.parentReference?.id !== parent.data.id) throw new MutationError('item_changed', 409)
+  if (data.root !== undefined || data.id === parent.data.id || data.parentReference?.id !== parent.data.id)
+    throw new MutationError('item_changed', 409)
   const location = parentPath(data)
   const actual = location.path === '/' ? '/' + data.name : location.path + '/' + data.name
   if (!samePath(location.path, parent.fullPath) || !samePath(actual, expected)) {
@@ -183,17 +224,29 @@ async function directory(accessToken: string, path: string, base: string, signal
   const expected = fullPath(base, path)
   const segments = expected === '/' ? [] : expected.slice(1).split('/')
   const locations = segments.map((_, index) => '/' + segments.slice(0, index + 1).join('/'))
-  const endpoints = ['/root', ...locations.map(location =>
-    '/root:/' + location.slice(1).split('/').map(part => encodeURIComponent(part)).join('/'),
-  )]
+  const endpoints = [
+    '/root',
+    ...locations.map(
+      location =>
+        '/root:/' +
+        location
+          .slice(1)
+          .split('/')
+          .map(part => encodeURIComponent(part))
+          .join('/'),
+    ),
+  ]
   // All reads belong to this resolution only; validate the returned chain in order.
   const [root, ...ancestors] = await Promise.all(endpoints.map(endpoint => getMetadata(accessToken, endpoint, signal)))
   if (!record(root.root) || kind(root) !== 'folder') throw new MutationError('unsupported_item', 400)
   const rootReferencePath = root.parentReference?.path
-  const rootPathDrive = typeof rootReferencePath === 'string'
-    ? /^\/drives\/([^/]+)(?:\/|$)/i.exec(rootReferencePath)?.[1] : undefined
+  const rootPathDrive =
+    typeof rootReferencePath === 'string' ? /^\/drives\/([^/]+)(?:\/|$)/i.exec(rootReferencePath)?.[1] : undefined
   let current: Directory = {
-    data: root, fullPath: '/', driveId: bindDrive(undefined, root, rootPathDrive), ids: new Set([root.id]),
+    data: root,
+    fullPath: '/',
+    driveId: bindDrive(undefined, root, rootPathDrive),
+    ids: new Set([root.id]),
   }
   for (let index = 0; index < segments.length; index++) {
     const location = locations[index]
@@ -208,7 +261,9 @@ async function directory(accessToken: string, path: string, base: string, signal
 }
 
 export async function resolveManagedDirectory(
-  accessToken: string, path: string, signal?: AbortSignal,
+  accessToken: string,
+  path: string,
+  signal?: AbortSignal,
 ): Promise<ManagedItem> {
   validateManagedPath(path)
   const found = await directory(accessToken, path, baseDirectory(), signal)
@@ -216,7 +271,10 @@ export async function resolveManagedDirectory(
 }
 
 export async function resolveManagedItem(
-  accessToken: string, path: string, id: string, signal?: AbortSignal,
+  accessToken: string,
+  path: string,
+  id: string,
+  signal?: AbortSignal,
 ): Promise<ManagedItem> {
   validateManagedPath(path)
   if (path === '/') throw new MutationError('protected_item', 403)
@@ -240,7 +298,10 @@ export async function resolveManagedItem(
 }
 
 export async function resolveManagedChild(
-  accessToken: string, parentPath: string, name: string, signal?: AbortSignal,
+  accessToken: string,
+  parentPath: string,
+  name: string,
+  signal?: AbortSignal,
 ): Promise<ManagedItem | null> {
   validateManagedPath(parentPath)
   if (!validUploadName(name)) throw new MutationError('invalid_name', 400)
@@ -251,7 +312,9 @@ export async function resolveManagedChild(
   let data: Metadata
   try {
     data = await getMetadata(
-      accessToken, '/items/' + encodeURIComponent(parent.data.id) + ':/' + encodeURIComponent(name), signal,
+      accessToken,
+      '/items/' + encodeURIComponent(parent.data.id) + ':/' + encodeURIComponent(name),
+      signal,
     )
   } catch (error) {
     // A missing parent or a failed boundary check must never look like an absent child.
@@ -264,7 +327,10 @@ export async function resolveManagedChild(
 }
 
 export async function createManagedFolder(
-  accessToken: string, path: string, name: string, signal?: AbortSignal,
+  accessToken: string,
+  path: string,
+  name: string,
+  signal?: AbortSignal,
 ): Promise<ManagedItem> {
   validateManagedPath(path)
   if (!validUploadName(name)) throw new MutationError('invalid_name', 400)
@@ -276,16 +342,13 @@ export async function createManagedFolder(
   validateManagedPath(childPath)
   try {
     const response = expectStatus(
-      await upstreamRequest(
-        apiConfig.driveApi + '/items/' + encodeURIComponent(fresh.data.id) + '/children',
-        {
-          method: 'POST',
-          body: { name, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' },
-          headers: { Authorization: `Bearer ${accessToken}` },
-          redirect: 'manual',
-          signal,
-        },
-      ),
+      await upstreamRequest(apiConfig.driveApi + '/items/' + encodeURIComponent(fresh.data.id) + '/children', {
+        method: 'POST',
+        body: { name, folder: {}, '@microsoft.graph.conflictBehavior': 'fail' },
+        headers: { Authorization: `Bearer ${accessToken}` },
+        redirect: 'manual',
+        signal,
+      }),
       201,
     )
     try {
@@ -305,7 +368,11 @@ export async function createManagedFolder(
 }
 
 export async function deleteManagedFile(
-  accessToken: string, path: string, id: string, eTag: string, signal?: AbortSignal,
+  accessToken: string,
+  path: string,
+  id: string,
+  eTag: string,
+  signal?: AbortSignal,
 ): Promise<void> {
   if (!validManagedETag(eTag)) throw new MutationError('invalid_request', 400)
   const fresh = await resolveManagedItem(accessToken, path, id, signal)
@@ -341,8 +408,7 @@ export async function readManagementBody(request: NextRequest): Promise<Record<s
   }
   if (denied) {
     // Upload's Origin/HTTPS errors are translated into the management contract.
-    const code = denied.status === 401 ? 'unauthorized' :
-      denied.status >= 500 ? 'auth_unavailable' : 'invalid_request'
+    const code = denied.status === 401 ? 'unauthorized' : denied.status >= 500 ? 'auth_unavailable' : 'invalid_request'
     throw new MutationError(code, denied.status)
   }
   try {

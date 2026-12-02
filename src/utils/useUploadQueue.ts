@@ -10,10 +10,14 @@ export function useUploadQueue(path: string, onComplete: () => Promise<unknown>)
     onCompleteRef.current = onComplete
   }, [onComplete])
 
-  const queue = useMemo(() => createUploadQueue(path, {
-    beginUpload: beginAdminUpload,
-    endUpload: endAdminUpload,
-  }), [path])
+  const queue = useMemo(
+    () =>
+      createUploadQueue(path, {
+        beginUpload: beginAdminUpload,
+        endUpload: endAdminUpload,
+      }),
+    [path],
+  )
 
   const snapshot = useSyncExternalStore(queue.subscribe, queue.getSnapshot, queue.getSnapshot)
   useEffect(() => {

@@ -77,7 +77,7 @@ const AudioPlayer: FC<{ file: OdFileObject; audioUrl: string; thumbnail: string 
             )}
           </div>
 
-          <div className="flex min-w-0 w-full flex-col justify-between">
+          <div className="flex w-full min-w-0 flex-col justify-between">
             <div>
               <div className="mb-2 text-sm leading-5 font-medium [overflow-wrap:anywhere]">{file.name}</div>
               <div className="mb-4 text-sm leading-5 text-gray-500 tabular-nums dark:text-gray-400">
