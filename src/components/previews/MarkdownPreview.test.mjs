@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import React from 'react'
-import { renderToStaticMarkup } from 'react-dom/server'
+import { renderToReadableStream, renderToStaticMarkup } from 'react-dom/server'
 import ts from 'typescript'
 
 // Transpiling dominates fixture setup, so compile each source once per test file.
@@ -31,6 +31,7 @@ const mocks = {
   'remark-math': { default: remarkMath },
   'rehype-katex': { default: rehypeKatex },
   'katex/dist/katex.min.css': {},
+  '../../styles/markdown-github.css': {},
   '../../utils/rawFileUrl': { rawFileUrl: path => path },
   '../../utils/protectedRouteHandler': { getStoredToken: () => null },
   '../../utils/fetchOnMount': { default: () => ({ response: content, error: null, validating: false }) },
@@ -42,25 +43,33 @@ const mocks = {
   './Containers': { PreviewContainer: passthrough, DownloadBtnContainer: passthrough },
   './PreviewToolbar': { default: () => null },
 }
-const source = readFileSync(new URL('./MarkdownPreview.tsx', import.meta.url), 'utf8')
-const compiled = compileOnce(source, {
-  compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
-}).outputText
-const loadedModule = { exports: {} }
-new Function('require', 'module', 'exports', compiled)(
-  id => Object.hasOwn(mocks, id) ? { __esModule: true, ...mocks[id] } : require(id),
-  loadedModule,
-  loadedModule.exports,
-)
-const MarkdownPreview = loadedModule.exports.default
+const mathImports = new Set()
+function loadPreviewModule(name) {
+  const source = readFileSync(new URL(name + '.tsx', import.meta.url), 'utf8')
+  const compiled = compileOnce(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true },
+  }).outputText
+  const loadedModule = { exports: {} }
+  new Function('require', 'module', 'exports', compiled)(id => {
+    if (id === './MarkdownMath') return loadPreviewModule(id)
+    if (id === 'rehype-katex' || id === 'katex/dist/katex.min.css') mathImports.add(id)
+    return Object.hasOwn(mocks, id) ? { __esModule: true, ...mocks[id] } : require(id)
+  }, loadedModule, loadedModule.exports)
+  return loadedModule.exports
+}
+const MarkdownPreview = loadPreviewModule('./MarkdownPreview').default
 
-function render(markdown) {
+function preview(markdown, standalone = true) {
   content = markdown
-  return renderToStaticMarkup(React.createElement(MarkdownPreview, {
+  return React.createElement(MarkdownPreview, {
     file: { name: 'test.md' },
     path: '/folder/test.md',
-    standalone: true,
-  }))
+    standalone,
+  })
+}
+
+function render(markdown) {
+  return renderToStaticMarkup(preview(markdown))
 }
 
 test('shows code while syntax highlighting loads', () => {
@@ -83,8 +92,15 @@ test('drops untrusted HTML and unsafe Markdown URLs', () => {
   assert.doesNotMatch(html, /<script|<svg|<iframe|onerror|javascript:/i)
 })
 
-test('renders Markdown, GFM, relative URLs and inline and display math', () => {
-  const html = render(`# Heading
+test('literal math examples in README prose and code leave KaTeX unloaded', async () => {
+  const html = renderToStaticMarkup(preview('Price $5.\n\n\\$escaped\\$ and `$x$`.\n\n~~~js\n```math $x$\n~~~', false))
+  assert.match(html, /<code>\$x\$<\/code>/)
+  await Promise.resolve()
+  assert.equal(mathImports.size, 0)
+})
+
+test('renders Markdown, GFM, relative URLs and inline and display math', async () => {
+  const stream = await renderToReadableStream(preview(`# Heading
 
 **bold** and ~~removed~~ and [link](docs/page.md)
 
@@ -94,7 +110,18 @@ Inline $x^2$.
 
 $$
 y = x + 1
-$$`)
+$$
+
+~~~math
+z = 3
+~~~
+
+$\\href{javascript:alert(1)}{unsafe}$`))
+  await stream.allReady
+  const html = await new Response(stream).text()
+  assert.doesNotMatch(html, /href="javascript:/i)
+  assert.equal(html.match(/class="katex-display"/g)?.length, 2)
+  assert.equal(mathImports.size, 2)
   assert.match(html, /<h1>Heading<\/h1>/)
   assert.match(html, /<strong>bold<\/strong>/)
   assert.match(html, /<del>removed<\/del>/)

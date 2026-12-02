@@ -6,13 +6,12 @@ import { Children, isValidElement, lazy, Suspense, useState, type FC } from 'rea
 import { Eye, FileText } from 'lucide-react'
 import { rawFileUrl } from '../../utils/rawFileUrl'
 import { getStoredToken } from '../../utils/protectedRouteHandler'
-import ReactMarkdown from 'react-markdown'
+import ReactMarkdown, { type ExtraProps } from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import remarkMath from 'remark-math'
-import rehypeKatex from 'rehype-katex'
 import { useTranslations } from '../ClientProviders'
 
-import 'katex/dist/katex.min.css'
+import '../../styles/markdown-github.css'
 
 import useFileContent from '../../utils/fetchOnMount'
 import FourOhFour from '../FourOhFour'
@@ -20,6 +19,19 @@ import Loading from '../Loading'
 import DownloadButtonGroup from '../DownloadBtnGtoup'
 import { DownloadBtnContainer, PreviewContainer } from './Containers'
 import PreviewToolbar from './PreviewToolbar'
+const MarkdownMath = lazy(() => import('./MarkdownMath'))
+
+function MarkdownCode({ node, className, children }: React.ComponentProps<'code'> & ExtraProps) {
+  if (node && className?.split(' ').includes('math-inline')) {
+    return (
+      <Suspense fallback={<code>{children}</code>}>
+        <MarkdownMath node={node} />
+      </Suspense>
+    )
+  }
+  return <code className={className}>{children}</code>
+}
+
 const MarkdownCodeBlock = lazy(() => import('./MarkdownCodeBlock'))
 
 const MarkdownPreview: FC<{
@@ -99,12 +111,26 @@ const MarkdownPreview: FC<{
       )
     },
     // The parent pre owns fenced blocks; HAST nodes have no parentNode.
-    pre: ({ children }: React.ComponentProps<'pre'>) => {
+    code: MarkdownCode,
+    pre: ({ node, children }: React.ComponentProps<'pre'> & ExtraProps) => {
       const child = Children.toArray(children)[0]
-      if (!isValidElement<{ className?: string; children?: React.ReactNode }>(child) || child.type !== 'code') {
+      if (!isValidElement<{ className?: string; children?: React.ReactNode }>(child) || child.type !== MarkdownCode) {
         return <pre>{children}</pre>
       }
       const language = /language-([^\s]+)/.exec(child.props.className || '')?.[1] || 'text'
+      if (node && language === 'math') {
+        return (
+          <Suspense
+            fallback={
+              <pre>
+                <code>{child.props.children}</code>
+              </pre>
+            }
+          >
+            <MarkdownMath node={node} />
+          </Suspense>
+        )
+      }
       return (
         <pre>
           <Suspense fallback={<code>{child.props.children}</code>}>
@@ -151,11 +177,6 @@ const MarkdownPreview: FC<{
               skipHtml
               // @ts-ignore
               remarkPlugins={[remarkGfm, remarkMath]}
-              // The type error is introduced by caniuse-lite upgrade.
-              // Since type errors occur often in remark toolchain and the use is so common,
-              // ignoring it shoudld be safe enough.
-              // @ts-ignore
-              rehypePlugins={[rehypeKatex]}
               components={customRenderer}
             >
               {content}
