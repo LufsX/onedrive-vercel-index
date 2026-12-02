@@ -5,12 +5,12 @@ import { useClientConfig } from './ClientConfigProvider'
 import type { OdFileObject, OdFolderChildren, OdFolderObject } from '../types'
 import type { ParsedUrlQuery } from 'querystring'
 import { FC, memo, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { CircleChevronDown } from 'lucide-react'
+import { CircleChevronDown, RotateCw } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import toast from 'react-hot-toast'
 
 import dynamic from 'next/dynamic'
-import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from './ClientProviders'
 
 import useLocalStorage from '../utils/useLocalStorage'
@@ -25,7 +25,6 @@ import { PreviewContainer } from './previews/Containers'
 import { PreviewToolbarTarget } from './previews/PreviewToolbar'
 
 import FolderListLayout from './FolderListLayout'
-import FolderGridLayout from './FolderGridLayout'
 import FeatureBoundary from './FeatureBoundary'
 import UploadControls from './UploadControls'
 import { useUploads } from './UploadProvider'
@@ -33,6 +32,32 @@ import Breadcrumb from './Breadcrumb'
 import { CreateFolderButton, FileManagerProvider } from './FileManager'
 import DirectoryError from './folder/DirectoryError'
 import { rawFileUrl } from '../utils/rawFileUrl'
+// Matches the filename heuristic in src/lib/driveListing.ts so direct folder loads render the skeleton instead of PreviewLoading.
+const looksLikeFilePath = (path: string): boolean => {
+  const rawSegment = path.split('/').filter(Boolean).pop() ?? ''
+  if (!rawSegment) return false
+  let segment = rawSegment
+  try {
+    segment = decodeURIComponent(rawSegment)
+  } catch {
+    // Keep the raw segment when percent-encoding is malformed.
+  }
+  return /\.[^./]{1,16}$/.test(segment)
+}
+
+const formatCountSlot = (text: string, value: number, widthClass: string) => {
+  const token = String(value)
+  const index = text.indexOf(token)
+  if (index === -1) return text
+  return (
+    <>
+      {text.slice(0, index)}
+      <span className={`inline-block text-center tabular-nums ${widthClass}`}>{token}</span>
+      {text.slice(index + token.length)}
+    </>
+  )
+}
+
 const PreviewLoading = () => {
   const t = useTranslations()
   const toolbar = useContext(PreviewToolbarTarget)
@@ -46,7 +71,7 @@ const PreviewLoading = () => {
             aria-label={t('Loading ...')}
             className="inline-flex h-7 w-7 items-center justify-center text-gray-400"
           >
-            <LoadingIcon className="h-3.5 w-3.5 motion-safe:animate-spin" />
+            <LoadingIcon size="sm" />
           </span>,
           toolbar,
         )}
@@ -57,6 +82,7 @@ const PreviewLoading = () => {
   )
 }
 
+const FolderGridLayout = dynamic(() => import('./FolderGridLayout'), { loading: PreviewLoading })
 const Auth = dynamic(() => import('./Auth'), { loading: PreviewLoading })
 const FourOhFour = dynamic(() => import('./FourOhFour'), { loading: PreviewLoading })
 
@@ -94,7 +120,7 @@ const FolderReadme = memo(function FolderReadme({
   }, [])
 
   return (
-    <div ref={container} className="mt-4 min-h-24">
+    <div ref={container} className="mt-4 min-h-36">
       {visible && <MarkdownPreview file={file} path={path} standalone={false} />}
     </div>
   )
@@ -138,17 +164,13 @@ const FileListingContent: FC<{
   }>({})
 
   const router = useRouter()
-  const pathname = usePathname()
-  const rawSearchParams = useSearchParams()
-  const searchParams = new URLSearchParams(rawSearchParams.toString())
-  const asPath = searchParams.toString() ? `${pathname}?${searchParams}` : pathname
-  const hashedToken = getStoredToken(asPath, protectedRoutes)
+  const hashedToken = getStoredToken(path, protectedRoutes)
   const [layout, , layoutReady] = useLocalStorage('preferredLayout', layouts[0])
 
   const t = useTranslations()
 
   // Grid cards render preview images, which the listing includes when asked for.
-  const { data, error, size, setSize, mutate, isValidating } = useProtectedSWRInfinite(path, protectedRoutes, {
+  const { data, error, size, setSize, mutate, isValidating } = useProtectedSWRInfinite(path, hashedToken, {
     ...(layout.name === 'Grid' ? { thumbnails: 'medium' as const } : {}),
     enabled: layoutReady,
   })
@@ -390,7 +412,8 @@ const FileListingContent: FC<{
   const isReachingEnd = Boolean(data && !data[data.length - 1]?.next)
   const onlyOnePage = !data || typeof data[0]?.next === 'undefined'
 
-  if (!data && navigationTargets.get(path) !== 'folder') {
+  const expectedTarget = navigationTargets.get(path) ?? (looksLikeFilePath(path) ? 'file' : 'folder')
+  if (!data && expectedTarget !== 'folder') {
     return <PreviewLoading />
   }
 
@@ -399,9 +422,10 @@ const FileListingContent: FC<{
     const folderProps = {
       loading: !data,
       empty: Boolean(data && folderChildren.length === 0 && isReachingEnd),
-      refreshing: requestStatus === 'refreshing',
+      refreshing: requestStatus === 'refreshing' && !isLoadingMore,
       onRefresh: retry,
       path,
+      hashedToken,
       folderChildren,
       selected,
       toggleItemSelected,
@@ -413,15 +437,10 @@ const FileListingContent: FC<{
       handleSelectedPermalink,
       handleFolderDownload,
     }
+    const pageCount = data?.length ?? 0
 
     return (
       <>
-        {pageError && <DirectoryError status={error.status} hasData retrying={isValidating} onRetry={retry} />}
-        {requestStatus === 'refreshing' && !pageError && !isLoadingMore && folderChildren.length > 0 && (
-          <p role="status" className="mb-2 px-3 text-xs text-gray-500 dark:text-gray-400">
-            {t('Refreshing...')}
-          </p>
-        )}
         {layout.name === 'Grid' ? (
           <FeatureBoundary>
             <FolderGridLayout {...folderProps} />
@@ -432,42 +451,53 @@ const FileListingContent: FC<{
 
         {!onlyOnePage && (
           <div className="rounded-b bg-white dark:bg-gray-900 dark:text-gray-100">
-            <div className="border-b border-gray-200 p-3 text-center font-mono text-sm text-gray-400 tabular-nums dark:border-gray-700">
-              {t('- showing {{count}} page(s) ', {
-                count: data?.length ?? 0,
-                totalFileNum: isLoadingMore ? '...' : folderChildren.length,
-              }) +
-                (isLoadingMore
-                  ? t('of {{count}} file(s) -', { count: folderChildren.length, context: 'loading' })
-                  : t('of {{count}} file(s) -', { count: folderChildren.length, context: 'loaded' }))}
+            <div className="border-b border-gray-200 p-3 text-center font-mono text-sm leading-5 text-gray-400 tabular-nums dark:border-gray-700">
+              {formatCountSlot(t('- showing {{count}} page(s) ', { count: pageCount }), pageCount, 'min-w-[2ch]')}
+              {formatCountSlot(
+                t('of {{count}} file(s) -', { count: folderChildren.length, context: 'loaded' }),
+                folderChildren.length,
+                'min-w-[3ch]',
+              )}
             </div>
-            {!pageError && (
-              <button
-                className={`flex w-full items-center justify-center gap-2 p-3 disabled:cursor-not-allowed ${
-                  isLoadingMore || isReachingEnd ? 'opacity-60' : 'dark:hover:bg-gray-850 hover:bg-gray-100'
-                }`}
-                onClick={() => {
-                  void setSize(size + 1).catch(() => undefined)
-                }}
-                disabled={isValidating || isLoadingMore || isReachingEnd}
-              >
-                {isLoadingMore ? (
-                  <>
-                    <LoadingIcon className="inline-block h-4 w-4 animate-spin" />
-                    <span>{t('Loading ...')}</span>{' '}
-                  </>
-                ) : isReachingEnd ? (
-                  <span>{t('No more files')}</span>
-                ) : (
-                  <>
-                    <span>{t('Load more')}</span>
-                    <CircleChevronDown className="h-4 w-4" />
-                  </>
-                )}
-              </button>
-            )}
+            <button
+              type="button"
+              className={`flex w-full items-center justify-center gap-2 p-3 text-sm leading-5 disabled:cursor-not-allowed ${
+                !pageError && (isLoadingMore || isReachingEnd)
+                  ? 'opacity-60'
+                  : 'dark:hover:bg-gray-850 hover:bg-gray-100'
+              }`}
+              onClick={() => {
+                if (pageError) {
+                  retry()
+                  return
+                }
+                void setSize(size + 1).catch(() => undefined)
+              }}
+              disabled={pageError ? isValidating : isValidating || isLoadingMore || isReachingEnd}
+            >
+              {pageError ? (
+                <>
+                  {isValidating ? <LoadingIcon size="sm" /> : <RotateCw className="h-4 w-4" />}
+                  <span>{t(isValidating ? 'Retrying...' : 'Retry')}</span>
+                </>
+              ) : isLoadingMore ? (
+                <>
+                  <LoadingIcon size="sm" />
+                  <span>{t('Loading ...')}</span>
+                </>
+              ) : isReachingEnd ? (
+                <span>{t('No more files')}</span>
+              ) : (
+                <>
+                  <span>{t('Load more')}</span>
+                  <CircleChevronDown className="h-4 w-4" />
+                </>
+              )}
+            </button>
           </div>
         )}
+
+        {pageError && <DirectoryError status={error.status} hasData retrying={isValidating} onRetry={retry} />}
 
         {readmeFile && (
           <FeatureBoundary key={readmeFile.id}>
@@ -545,15 +575,16 @@ const FileListing: FC<{ query?: ParsedUrlQuery }> = ({ query }) => {
     },
     [],
   )
+  const expectedTarget = navigationTargets.get(path) ?? (looksLikeFilePath(path) ? 'file' : 'folder')
   const isFolder =
     folderStatus.path === path && folderStatus.isFolder !== null
       ? folderStatus.isFolder
-      : navigationTargets.get(path) === 'folder'
+      : expectedTarget === 'folder'
 
   return (
     <FileManagerProvider key={path} path={path} onRefresh={removedId => refreshFolder.current(removedId)}>
       <div>
-        <nav className="mb-4 flex flex-wrap items-center justify-between gap-3 sm:pl-1">
+        <nav className="mb-4 flex min-h-9 flex-wrap items-center justify-between gap-3 sm:pl-1">
           <div className="min-w-0 flex-1 basis-48">
             <Breadcrumb query={query} />
           </div>

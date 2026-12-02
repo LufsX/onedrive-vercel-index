@@ -3,51 +3,73 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import styles from './HoverSurface.module.css'
 
-/** The item background and circular pointer glow move without re-rendering file items. */
+/** Moves the item backdrop and clipped radial pointer glow without re-rendering list rows or grid cards. */
 export default function HoverSurface({ children, className = '' }: { children: ReactNode; className?: string }) {
   const surface = useRef<HTMLDivElement>(null)
-  const highlight = useRef<HTMLDivElement>(null)
   const backdrop = useRef<HTMLDivElement>(null)
+  const highlight = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const root = surface.current
-    const layer = highlight.current
     const background = backdrop.current
-    if (!root || !layer || !background) return
+    const glow = highlight.current
+    if (!root || !background || !glow) return
 
     let pointer: { x: number; y: number; item: Element } | null = null
     let frame = 0
     let positioned = false
+    let lastX = Number.NaN
+    let lastY = Number.NaN
+    let lastW = Number.NaN
+    let lastH = Number.NaN
 
     const draw = () => {
       frame = 0
       if (!pointer || !pointer.item.isConnected) {
-        layer.dataset.visible = 'false'
+        pointer = null
         background.dataset.visible = 'false'
+        glow.dataset.visible = 'false'
         return
       }
 
       const bounds = root.getBoundingClientRect()
       const item = pointer.item.getBoundingClientRect()
+      const originX = bounds.left + root.clientLeft - root.scrollLeft
+      const originY = bounds.top + root.clientTop - root.scrollTop
+      const x = item.left - originX
+      const y = item.top - originY
+      const w = item.width
+      const h = item.height
+
       if (!positioned) {
-        layer.dataset.instant = 'true'
         background.dataset.instant = 'true'
+        glow.dataset.instant = 'true'
       }
-      background.style.setProperty('--item-x', `${item.left - bounds.left - root.clientLeft + root.scrollLeft}px`)
-      background.style.setProperty('--item-y', `${item.top - bounds.top - root.clientTop + root.scrollTop}px`)
-      background.style.setProperty('--item-width', `${item.width}px`)
-      background.style.setProperty('--item-height', `${item.height}px`)
-      layer.style.setProperty('--pointer-x', `${pointer.x - item.left}px`)
-      layer.style.setProperty('--pointer-y', `${pointer.y - item.top}px`)
+
+      if (x !== lastX || y !== lastY || w !== lastW || h !== lastH) {
+        lastX = x
+        lastY = y
+        lastW = w
+        lastH = h
+        background.style.setProperty('--item-x', `${x}px`)
+        background.style.setProperty('--item-y', `${y}px`)
+        background.style.setProperty('--item-w', `${w}px`)
+        background.style.setProperty('--item-h', `${h}px`)
+      }
+
+      glow.style.setProperty('--pointer-x', `${pointer.x - item.left}px`)
+      glow.style.setProperty('--pointer-y', `${pointer.y - item.top}px`)
+
       if (!positioned) {
-        layer.getBoundingClientRect()
         background.getBoundingClientRect()
-        layer.dataset.instant = 'false'
+        glow.getBoundingClientRect()
         background.dataset.instant = 'false'
+        glow.dataset.instant = 'false'
         positioned = true
       }
-      layer.dataset.visible = 'true'
+
       background.dataset.visible = 'true'
+      glow.dataset.visible = 'true'
     }
 
     const schedule = () => {
@@ -62,6 +84,8 @@ export default function HoverSurface({ children, className = '' }: { children: R
     }
 
     const hide = () => {
+      positioned = false
+      if (!pointer && background.dataset.visible === 'false' && glow.dataset.visible === 'false') return
       pointer = null
       schedule()
     }

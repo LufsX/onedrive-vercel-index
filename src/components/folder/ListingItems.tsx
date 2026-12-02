@@ -19,7 +19,10 @@ export const ChildName: FC<{ name: string; folder?: boolean }> = ({ name, folder
   const extension = folder ? '' : getRawExtension(original)
   const prename = folder ? original : original.substring(0, original.length - extension.length)
   return (
-    <span className="truncate before:float-right before:content-[attr(data-tail)]" data-tail={extension}>
+    <span
+      className="truncate text-sm leading-5 before:float-right before:content-[attr(data-tail)]"
+      data-tail={extension}
+    >
       {prename}
     </span>
   )
@@ -76,10 +79,14 @@ export const Checkbox: FC<{
   )
 }
 
-export const Downloading: FC<{ title: string; style: string }> = ({ title, style }) => {
+export const Downloading: FC<{ title: string; style?: string }> = ({ title, style = '' }) => {
   return (
-    <span title={title} className={`${style} rounded`} role="status">
-      <LoadingIcon className="inline-block h-4 w-4 animate-spin align-middle" />
+    <span
+      title={title}
+      className={`inline-flex size-9 shrink-0 items-center justify-center rounded align-middle md:size-6 ${style}`.trim()}
+      role="status"
+    >
+      <LoadingIcon size="sm" />
     </span>
   )
 }

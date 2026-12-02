@@ -14,7 +14,6 @@ import { getBaseUrl } from '../utils/getBaseUrl'
 import { formatModifiedDateTime } from '../utils/fileDetails'
 import useCopyLink from '../utils/useCopyLink'
 import { Checkbox, ChildIcon, ChildName, Downloading } from './folder/ListingItems'
-import { getStoredToken } from '../utils/protectedRouteHandler'
 import HoverSurface from './HoverSurface'
 import { uiRowIconButton } from './uiStyles'
 import { FileDeleteButton } from './FileManager'
@@ -34,7 +33,7 @@ const GridItem = memo(function GridItem({ c }: { c: OdFolderChildren }) {
   const [brokenThumbnail, setBrokenThumbnail] = useState(false)
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-w-0 flex-col gap-2">
       <div className="h-32 overflow-hidden rounded border border-gray-900/10 dark:border-gray-500/30">
         {thumbnailUrl && !brokenThumbnail ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -49,20 +48,20 @@ const GridItem = memo(function GridItem({ c }: { c: OdFolderChildren }) {
         ) : (
           <div className="relative flex h-full w-full items-center justify-center rounded">
             <ChildIcon child={c} />
-            <span className="absolute right-0 bottom-0 m-1 font-medium text-gray-700 dark:text-gray-500">
+            <span className="absolute right-0 bottom-0 m-1 font-mono text-xs leading-4 font-medium text-gray-700 tabular-nums dark:text-gray-500">
               {c.folder?.childCount}
             </span>
           </div>
         )}
       </div>
 
-      <div className="flex items-start justify-center gap-2">
-        <span className="w-5 shrink-0 text-center">
+      <div className="flex min-w-0 items-center justify-center gap-2">
+        <span className="flex h-5 w-5 shrink-0 items-center justify-center text-sm leading-5">
           <ChildIcon child={c} />
         </span>
         <ChildName name={c.name} folder={Boolean(c.folder)} />
       </div>
-      <div className="truncate text-center font-mono text-xs text-gray-700 dark:text-gray-500">
+      <div className="truncate text-center font-mono text-xs leading-4 text-gray-700 tabular-nums dark:text-gray-500">
         {formatModifiedDateTime(c.lastModifiedDateTime, datetimeFormat)}
       </div>
     </div>
@@ -108,7 +107,7 @@ const FolderGridCard = memo(function FolderGridCard({
               <Copy className="h-4 w-4" />
             </button>
             {generating ? (
-              <Downloading title={t('Downloading folder, refresh page to cancel')} style="p-1" />
+              <Downloading title={t('Downloading folder, refresh page to cancel')} />
             ) : (
               <button
                 type="button"
@@ -163,6 +162,7 @@ const FolderGridLayout = ({
   refreshing = false,
   onRefresh,
   path,
+  hashedToken,
   folderChildren,
   selected,
   toggleItemSelected,
@@ -175,16 +175,23 @@ const FolderGridLayout = ({
   handleFolderDownload,
 }) => {
   const copy = useCopyLink()
-  const { protectedRoutes } = useClientConfig().siteConfig
-  const hashedToken = getStoredToken(path, protectedRoutes)
 
   const t = useTranslations()
+  const showRefreshing = refreshing && !loading && !empty
 
   return (
     <div className="rounded bg-white shadow-xs dark:bg-gray-900 dark:text-gray-100">
       <div className="flex items-center border-b border-gray-900/10 pl-3 text-xs font-bold tracking-widest text-gray-600 uppercase dark:border-gray-500/30 dark:text-gray-400">
-        <div className="min-w-0 flex-1 py-2">
-          {loading ? t('Loading ...') : t('{{count}} item(s)', { count: folderChildren.length })}
+        <div className="flex min-w-0 flex-1 items-center gap-1.5 py-2 tabular-nums">
+          <span>{loading ? t('Loading ...') : t('{{count}} item(s)', { count: folderChildren.length })}</span>
+          <span
+            aria-hidden="true"
+            className={`inline-flex h-3.5 w-3.5 shrink-0 items-center justify-center text-gray-400 transition-opacity duration-150 motion-reduce:transition-none ${
+              showRefreshing ? 'opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          >
+            {showRefreshing && <LoadingIcon size="sm" className="max-h-full max-w-full" />}
+          </span>
         </div>
         <div className="flex shrink-0 items-center gap-1 pr-3 text-gray-700 dark:text-gray-400">
           <Checkbox
@@ -212,11 +219,7 @@ const FolderGridLayout = ({
             disabled={loading || totalSelected === 0 || totalGenerating}
             onClick={handleSelectedDownload}
           >
-            {totalGenerating ? (
-              <LoadingIcon className="h-4 w-4 motion-safe:animate-spin" />
-            ) : (
-              <CircleArrowDown className="h-4 w-4" />
-            )}
+            {totalGenerating ? <LoadingIcon size="sm" /> : <CircleArrowDown className="h-4 w-4" />}
           </button>
         </div>
       </div>
@@ -234,7 +237,7 @@ const FolderGridLayout = ({
                 <div className="h-32 w-full rounded border border-gray-900/10 dark:border-gray-500/30">
                   <Skeleton className="h-full w-full" />
                 </div>
-                <div className="flex h-6 items-center">
+                <div className="flex h-5 items-center">
                   <Skeleton className="h-3 w-24 max-w-full" />
                 </div>
                 <div className="flex h-4 items-center">
@@ -245,7 +248,7 @@ const FolderGridLayout = ({
           </div>
         }
       >
-        <HoverSurface className="grid grid-cols-2 gap-3 p-3 md:grid-cols-4">
+        <HoverSurface className="grid grid-cols-2 gap-3 p-3 [--hover-radius:0.25rem] md:grid-cols-4">
           {folderChildren.map((c: OdFolderChildren) => (
             <FolderGridCard
               key={c.id}

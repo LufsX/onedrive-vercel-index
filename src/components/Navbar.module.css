@@ -1,0 +1,24 @@
+.bar {
+  --header-search-duration: 180ms;
+  --header-search-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+.brand,
+.actions {
+  transition: opacity var(--header-search-duration) var(--header-search-easing);
+}
+
+@media (max-width: 767px) {
+  .bar:has([data-header-search]:focus-within) .brand,
+  .bar:has([data-header-search]:focus-within) .actions {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand,
+  .actions {
+    transition: none;
+  }
+}

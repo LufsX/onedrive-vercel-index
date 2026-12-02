@@ -10,6 +10,7 @@ import { rawFileUrl } from '../utils/rawFileUrl.ts'
 const require = createRequire(import.meta.url)
 let response
 let layoutProps
+let targetHint = () => 'folder'
 const translate = text => text
 const passthrough = ({ children }) => children
 const overrides = {
@@ -22,7 +23,7 @@ const overrides = {
   '../utils/fetchWithSWR': { useProtectedSWRInfinite: () => response },
   '../utils/useLocalStorage': { default: () => [{ name: 'List' }, () => {}, true] },
   '../utils/protectedRouteHandler': { getStoredToken: () => null },
-  '../utils/navigationTarget': { navigationTargets: { get: () => 'folder' } },
+  '../utils/navigationTarget': { navigationTargets: { get: path => targetHint(path) } },
   '../utils/getPreviewType': { getPreviewType: () => undefined, preview: {} },
   '../utils/rawFileUrl': { rawFileUrl },
   './UploadProvider': { useUploads: () => ({ registerRefresh: () => () => {} }) },
@@ -84,9 +85,9 @@ overrides['./FolderGridLayout'] = { default: renderLayout }
 overrides['./folder/DirectoryError'] = { default: load('./folder/DirectoryError.tsx') }
 const FileListing = load('./FileListing.tsx')
 
-function render(state) {
+function render(state, query) {
   response = { size: 1, mutate: async () => {}, setSize: async () => {}, isValidating: false, ...state }
-  return renderToStaticMarkup(React.createElement(FileListing))
+  return renderToStaticMarkup(React.createElement(FileListing, query ? { query } : undefined))
 }
 const page = (files, next) => ({
   folder: { value: files.map(name => ({ id: name, name })) },
@@ -131,13 +132,31 @@ test('loading, true empty folders and empty pages with more results remain disti
   assert.match(partial, /Load more/)
 })
 
-test('pagination errors retain earlier pages and refreshing retains its existing files', () => {
+test('pagination errors retain earlier pages, keep retry button mounted, and refreshing avoids top banner', () => {
   const failed = render({ data: [page(['kept.txt'], 'next-page')], size: 2, error: { status: 500 } })
   assert.match(failed, /kept\.txt/)
   assert.match(failed, /Could not refresh/)
   assert.doesNotMatch(failed, /Loading directory/)
+  assert.ok(failed.indexOf('kept.txt') < failed.indexOf('Could not refresh'))
+  assert.match(failed, /<button[^>]*>.*Retry<\/span><\/button>/)
   const refreshing = render({ data: [page(['kept.txt'])], isValidating: true })
   assert.match(refreshing, /kept\.txt/)
   assert.match(refreshing, /Refreshing/)
+  assert.doesNotMatch(refreshing, /<p role="status"/)
   assert.match(refreshing, /aria-busy="true"/)
+})
+
+test('direct uncached paths use filename heuristic to choose directory skeleton vs preview loading', () => {
+  const previous = targetHint
+  targetHint = () => undefined
+  try {
+    const folderHtml = render({ data: undefined, isValidating: true }, { path: ['Photos', '2025'] })
+    assert.match(folderHtml, /Loading directory/)
+    assert.doesNotMatch(folderHtml, />Loading</)
+    const fileHtml = render({ data: undefined, isValidating: true }, { path: ['Docs', 'readme.md'] })
+    assert.match(fileHtml, /Loading/)
+    assert.doesNotMatch(fileHtml, /Loading directory/)
+  } finally {
+    targetHint = previous
+  }
 })

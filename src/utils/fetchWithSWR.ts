@@ -3,8 +3,6 @@ import { useEffect } from 'react'
 
 import type { OdAPIResponse } from '../types'
 
-import { getStoredToken } from './protectedRouteHandler'
-
 // Keep the API error shape shared by listings, search and recursive downloads.
 export async function fetcher([url, token]: [url: string, token?: string], signal?: AbortSignal): Promise<any> {
   let response: Response
@@ -36,11 +34,9 @@ export async function fetcher([url, token]: [url: string, token?: string], signa
  */
 export function useProtectedSWRInfinite(
   path: string,
-  protectedRoutes: readonly string[],
+  hashedToken: string | null,
   options: { thumbnails?: 'medium'; enabled?: boolean } = {},
 ) {
-  const hashedToken = getStoredToken(path, protectedRoutes)
-
   /**
    * Next page infinite loading for useSWR
    * @param pageIdx The index of this paging collection
