@@ -42,7 +42,12 @@ function fixture() {
       if (ex !== -1) expiry.set(key, now + options[ex + 1])
       return 'OK'
     },
-    async del(key) { if (down) throw Error('offline'); data.delete(key) },
+    async del(key) {
+      if (down) throw Error('offline')
+      if (expiry.has(key) && expiry.get(key) <= now) data.delete(key)
+      expiry.delete(key)
+      return Number(data.delete(key))
+    },
     async eval(script, count, key) {
       if (down) throw Error('offline')
       assert.match(script, /INCR/)
@@ -121,7 +126,10 @@ test('generated configuration stays inactive until deployed; login, logout, and 
   f.env.ADMIN_SESSION_SECRET = config.sessionSecret
   assert.equal((await auth.requireAdmin(f.request(undefined, token))).status, 401)
   delete f.env.ADMIN_SESSION_SECRET
-  await auth.logoutAdmin(f.request(undefined, token))
+  const beforeLogout = f.connections()
+  assert.equal(await auth.logoutAdmin(f.request(undefined, token)), true)
+  assert.equal(f.connections() - beforeLogout, 1)
+  assert.equal(await auth.logoutAdmin(f.request(undefined, token)), false)
   assert.equal((await auth.requireAdmin(f.request(undefined, token))).status, 401)
   f.setDown(true)
   assert.equal((await auth.requireAdmin(f.request(undefined, token))).status, 503)

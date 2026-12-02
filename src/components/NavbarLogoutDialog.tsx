@@ -81,7 +81,7 @@ export default function NavbarLogoutDialog({
               {t('Logout')}
             </button>
             {error && (
-              <p role="alert" className="mt-2 text-sm text-red-500">
+              <p role="alert" className="mt-2 text-sm text-red-500 dark:text-red-400">
                 {t('Administrator logout failed.')}
               </p>
             )}
@@ -90,7 +90,7 @@ export default function NavbarLogoutDialog({
         {tokenPresent && (
           <section>
             <h3 className="text-sm font-bold text-gray-900 dark:text-gray-100">{t('Folder authorization')}</h3>
-            <p className="mt-1 text-sm text-gray-500">
+            <p className="mt-1 text-sm text-gray-500 dark:text-gray-400">
               {t('These tokens are used to authenticate yourself into password protected folders, ') +
                 t('clearing them means that you will need to re-enter the passwords again.')}
             </p>
@@ -98,8 +98,8 @@ export default function NavbarLogoutDialog({
               {siteConfig.protectedRoutes
                 .filter(r => localStorage.getItem(r) !== null)
                 .map(r => (
-                  <div key={r} className="flex items-center gap-1">
-                    <KeyRound className="h-4 w-4" />
+                  <div key={r} className="flex min-w-0 items-center gap-1">
+                    <KeyRound className="h-4 w-4 shrink-0" />
                     <span className="truncate">{r}</span>
                   </div>
                 ))}
@@ -111,7 +111,9 @@ export default function NavbarLogoutDialog({
           </section>
         )}
         {admin.uploading && (
-          <p className="text-sm text-gray-500">{t('Wait for the upload to finish or cancel it before logging out.')}</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">
+            {t('Wait for the upload to finish or cancel it before logging out.')}
+          </p>
         )}
       </div>
     </AppDialog>

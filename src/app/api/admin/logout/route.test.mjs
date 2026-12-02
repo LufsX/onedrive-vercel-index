@@ -27,8 +27,12 @@ function fixture() {
     '../../../../lib/adminAuth': {
       adminError: (error, status) => ({ body: { error }, status }),
       validateWriteRequest: () => csrf ? { status: 403 } : null,
-      requireAdmin: async () => unauthorized ? { status: 401 } : null,
-      logoutAdmin: async () => { if (outage) throw Error('offline'); revoked++ },
+      logoutAdmin: async () => {
+        if (outage) throw Error('offline')
+        if (unauthorized) return false
+        revoked++
+        return true
+      },
       clearAdminCookie: () => { cleared++ },
     },
   }

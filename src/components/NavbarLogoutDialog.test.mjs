@@ -220,7 +220,7 @@ function navbarView(admin = { status: 'authenticated', busy: false }, component 
     'next/image': { __esModule: true, default: 'image' },
     'next/dynamic': {
       __esModule: true,
-      default: loader => (loader.toString().includes('./SearchModal') ? 'search-modal' : 'logout-dialog'),
+      default: loader => (loader.toString().includes('./AdminLoginDialog') ? 'login-dialog' : 'logout-dialog'),
     },
     './ClientConfigProvider': {
       useClientConfig: () => ({ siteConfig: { protectedRoutes: [], links: [], icon: '/icon.png', title: 'Test' } }),
@@ -229,6 +229,8 @@ function navbarView(admin = { status: 'authenticated', busy: false }, component 
     './BrandIconsProvider': { useBrandIcons: () => ({}) },
     './BrandIcon': { __esModule: true, default: 'brand-icon' },
     './AdminAccess': { __esModule: true, default: 'admin-access' },
+    './HeaderSearch': { __esModule: true, default: 'header-search' },
+    './Navbar.module.css': { __esModule: true, default: {} },
     './SwitchLang': { __esModule: true, default: 'switch-lang' },
     './FeatureBoundary': { __esModule: true, default: 'boundary' },
     './AppDialog': { __esModule: true, default: 'app-dialog' },
@@ -238,25 +240,29 @@ function navbarView(admin = { status: 'authenticated', busy: false }, component 
     '../utils/adminErrors': adminErrors,
     '../utils/useAdminSession': { __esModule: true, default: () => admin },
   })
-  return () => {
+  return (props = { children: 'brand' }) => {
     cursor = 0
-    return Navbar({ children: 'brand' })
+    return Navbar(props)
   }
 }
 
-test('search and administrator dialogs retain their lazy content through leave animations', () => {
+test('navbar uses inline search and administrator dialogs retain their lazy content through leave animations', () => {
   const render = navbarView(undefined, './Navbar.tsx')
   const initial = render()
-  assert.equal(find(initial, 'search-modal').length, 0)
+  assert.equal(find(initial, 'header-search').length, 1)
+  assert.equal(find(initial, 'app-dialog').length, 0)
   assert.equal(find(initial, 'logout-dialog').length, 0)
 
-  find(initial, 'button')[0].onClick()
-  const search = find(render(), 'search-modal')[0]
-  assert.equal(search.searchOpen, true)
-  search.setSearchOpen(false)
-  assert.equal(find(render(), 'search-modal')[0].searchOpen, false)
+  const renderAnonymous = navbarView({ status: 'anonymous', busy: false })
+  assert.equal(find(renderAnonymous(), 'login-dialog').length, 0)
+  find(renderAnonymous(), 'span')[0].onKeyDown({ key: 'Enter', shiftKey: true, preventDefault() {} })
+  const login = find(renderAnonymous(), 'login-dialog')[0]
+  assert.equal(login.open, true)
+  login.onClose()
+  assert.equal(find(renderAnonymous(), 'login-dialog')[0].open, false)
 
   const renderAdmin = navbarView()
+  assert.equal(find(renderAdmin(), 'logout-dialog').length, 0)
   find(renderAdmin(), 'span')[0].onKeyDown({ key: 'Enter', shiftKey: true, preventDefault() {} })
   const logout = find(renderAdmin(), 'logout-dialog')[0]
   assert.equal(logout.open, true)
@@ -270,18 +276,22 @@ test('administrator login shows safe detailed errors without exposing password r
     ['Redis is not configured. Set REDIS_URL and redeploy.', 'Redis is not configured. Set REDIS_URL and redeploy.'],
     ['https://secret.example/password', 'Administrator login failed.'],
   ]) {
-    const render = navbarView({
-      status: 'anonymous',
-      busy: false,
-      login: async () => {
-        throw new Error(failure)
+    const render = navbarView(
+      {
+        status: 'anonymous',
+        busy: false,
+        login: async () => {
+          throw new Error(failure)
+        },
       },
-    })
-    const form = find(render(), 'form')[0]
+      './AdminLoginDialog.tsx',
+    )
+    const props = { open: true, onClose: () => {}, tokenPresent: false, onOpenLogout: () => {} }
+    const form = find(render(props), 'form')[0]
     await form.onSubmit({ preventDefault() {} })
-    assert.equal(find(render(), 'p').find(node => node.role === 'alert').children, expected)
+    assert.equal(find(render(props), 'p').find(node => node.role === 'alert').children, expected)
     assert.equal(
-      find(render(), 'link').some(node => node.href === '/onedrive-vercel-index-oauth/step-0?generate=1'),
+      find(render(props), 'link').some(node => node.href === '/onedrive-vercel-index-oauth/step-0?generate=1'),
       false,
     )
   }
@@ -289,6 +299,7 @@ test('administrator login shows safe detailed errors without exposing password r
 
 test('login keeps its password until afterLeave and blocks closing or submitting while busy', async () => {
   let loginCalls = 0
+  let open = true
   const admin = {
     status: 'anonymous',
     busy: false,
@@ -296,15 +307,23 @@ test('login keeps its password until afterLeave and blocks closing or submitting
       loginCalls++
     },
   }
-  const render = navbarView(admin)
-  find(render(), 'span')[0].onKeyDown({ key: 'Enter', shiftKey: true, preventDefault() {} })
-  find(render(), 'input')[0].onChange({ target: { value: 'test-password' } })
+  const render = navbarView(admin, './AdminLoginDialog.tsx')
+  const props = () => ({
+    open,
+    onClose: () => {
+      open = false
+    },
+    tokenPresent: false,
+    onOpenLogout: () => {},
+  })
+  find(render(props()), 'input')[0].onChange({ target: { value: 'test-password' } })
 
   admin.busy = true
-  const busy = find(render(), 'app-dialog')[0]
+  const busy = find(render(props()), 'app-dialog')[0]
   busy.onClose()
   await find(busy, 'form')[0].onSubmit({ preventDefault() {} })
-  assert.equal(find(render(), 'app-dialog')[0].open, true)
+  assert.equal(open, true)
+  assert.equal(find(render(props()), 'app-dialog')[0].open, true)
   assert.equal(loginCalls, 0)
   assert.equal(
     find(busy, 'button').find(button => button.type === 'button' && button.form).form,
@@ -312,10 +331,11 @@ test('login keeps its password until afterLeave and blocks closing or submitting
   )
 
   admin.busy = false
-  find(render(), 'app-dialog')[0].onClose()
-  const leaving = find(render(), 'app-dialog')[0]
+  find(render(props()), 'app-dialog')[0].onClose()
+  assert.equal(open, false)
+  const leaving = find(render(props()), 'app-dialog')[0]
   assert.equal(leaving.open, false)
   assert.equal(find(leaving, 'input')[0].value, 'test-password')
   leaving.afterLeave()
-  assert.equal(find(render(), 'input')[0].value, '')
+  assert.equal(find(render(props()), 'input')[0].value, '')
 })

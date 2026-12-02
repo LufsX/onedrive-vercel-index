@@ -101,8 +101,9 @@ function equal(a: string, b: string): boolean {
 
 function sessionId(request: NextRequest): string | null {
   const token = request.cookies.get(cookieName)?.value
+  if (!token || !/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(token)) return null
   const secret = sessionKey()
-  if (!secret || !token || !/^[a-f0-9]{64}\.[a-f0-9]{64}$/.test(token)) return null
+  if (!secret) return null
   const [id, mac] = token.split('.')
   return equal(signature(id, secret), mac) ? id : null
 }
@@ -167,9 +168,10 @@ export function setAdminCookie(response: NextResponse, token: string): void {
   })
 }
 
-export async function logoutAdmin(request: NextRequest): Promise<void> {
+export async function logoutAdmin(request: NextRequest): Promise<boolean> {
   const id = sessionId(request)
-  if (id) await getRedisClient().del(key(`session:${digest(id)}`))
+  if (!id) return false
+  return (await getRedisClient().del(key(`session:${digest(id)}`))) === 1
 }
 
 export function clearAdminCookie(response: NextResponse): void {
