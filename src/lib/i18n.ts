@@ -14,10 +14,21 @@ export async function getLocale(): Promise<Locale> {
   return isLocale(cookieLocale) ? cookieLocale : defaultLocale
 }
 
+const catalogs = new Map<Locale, Messages>()
+
 export async function getMessages(locale: Locale): Promise<Messages> {
+  const cached = catalogs.get(locale)
+  if (cached) return cached
+  let catalog: Messages
   try {
-    return (await import(`../../public/locales/${locale}/common.json`)).default as Messages
+    catalog = (await import(`../../public/locales/${locale}/common.json`)).default as Messages
   } catch {
-    return (await import(`../../public/locales/${defaultLocale}/common.json`)).default as Messages
+    catalog = (await import(`../../public/locales/${defaultLocale}/common.json`)).default as Messages
   }
+  // Ordinary messages fall back to their key. Context and plural forms are explicit overrides.
+  const messages = Object.fromEntries(
+    Object.entries(catalog).filter(([key, value]) => key !== value || key.includes('——')),
+  )
+  catalogs.set(locale, messages)
+  return messages
 }
