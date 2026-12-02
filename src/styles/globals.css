@@ -1,12 +1,37 @@
 @config '../../tailwind.config.js';
 @import 'tailwindcss';
 
+@font-face {
+  font-family: 'JetBrains Mono Fallback';
+  src: local('SF Mono'), local('Menlo'), local('Liberation Mono'), local('Courier New');
+  ascent-override: 102%;
+  descent-override: 30%;
+  line-gap-override: 0%;
+  size-adjust: 100%;
+}
+
+:root {
+  --font-sans-default:
+    var(--font-inter), system-ui, -apple-system, 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans CJK SC',
+    'Microsoft YaHei', sans-serif;
+  --font-sans: var(--font-sans-default);
+  --font-mono-default: var(--font-jetbrains-mono), ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --font-mono: var(--font-mono-default);
+}
+
+:lang(zh-Hant),
+:lang(zh-TW) {
+  --font-sans-default:
+    var(--font-inter), system-ui, -apple-system, 'PingFang TC', 'Noto Sans CJK TC', 'Microsoft JhengHei', sans-serif;
+}
+
 html {
   background-color: #fff;
 }
 
 body {
   padding: 0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+  -webkit-font-smoothing: antialiased;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -16,11 +41,11 @@ body {
 }
 
 /* Hide scrollbar tracks while preserving native scrolling. */
-* {
+*:not([data-scrollbar='thin']) {
   scrollbar-width: none;
 }
 
-*::-webkit-scrollbar {
+*:not([data-scrollbar='thin'])::-webkit-scrollbar {
   display: none;
   width: 0;
   height: 0;
@@ -95,7 +120,7 @@ body {
 }
 
 /* Content visibility optimization for long lists */
-.list-item {
+.folder-list-row {
   content-visibility: auto;
-  contain-intrinsic-size: auto 60px;
+  contain-intrinsic-size: auto 40px;
 }

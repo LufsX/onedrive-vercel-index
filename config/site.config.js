@@ -55,14 +55,14 @@ module.exports = {
   // Do note that this is limited up to 200 items by the upstream OneDrive API.
   maxItems: maxItems === undefined ? 100 : Number(maxItems),
 
-  // [OPTIONAL] We use Google Fonts natively for font customisations.
-  // You can check and generate the required links and names at https://fonts.google.com.
+  // [OPTIONAL] Self-hosted Inter and JetBrains Mono are loaded by default.
+  // Set NEXT_PUBLIC_GOOGLE_FONT_LINKS to load external Google Fonts stylesheets instead.
   // googleFontSans - the sans serif font used in onedrive-vercel-index.
   googleFontSans: env('NEXT_PUBLIC_GOOGLE_FONT_SANS') ?? 'Inter',
   // googleFontMono - the monospace font used in onedrive-vercel-index.
-  googleFontMono: env('NEXT_PUBLIC_GOOGLE_FONT_MONO') ?? 'Fira Mono',
-  // googleFontLinks -  an array of links for referencing the google font assets.
-  googleFontLinks: jsonArray(env('NEXT_PUBLIC_GOOGLE_FONT_LINKS'), 'NEXT_PUBLIC_GOOGLE_FONT_LINKS', isString) ?? ['https://fonts.googleapis.com/css2?family=Fira+Mono&family=Inter:wght@400;500;700&display=swap'],
+  googleFontMono: env('NEXT_PUBLIC_GOOGLE_FONT_MONO') ?? 'JetBrains Mono',
+  // googleFontLinks -  an array of links for referencing external Google Font assets (empty by default).
+  googleFontLinks: jsonArray(env('NEXT_PUBLIC_GOOGLE_FONT_LINKS'), 'NEXT_PUBLIC_GOOGLE_FONT_LINKS', isString) ?? [],
 
   // [OPTIONAL] The footer component of your website. You can write HTML here, but you need to escape double
   // quotes - changing " to \". You can write anything here, and if you like badges, generate some with https://shields.io
